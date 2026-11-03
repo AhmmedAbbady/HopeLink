@@ -1,0 +1,106 @@
+package view;
+
+import model.Event;
+import model.Volunteer;
+import model.VolunteerAssignment;
+import model.VolunteerTask;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/** VIEW - console screens for volunteers, tasks and assignments. */
+public class VolunteerView {
+    public static final double MAX_HOURS = 24;
+
+    public int showMenu() {
+        ConsoleIO.header("VOLUNTEERS - Volunteer Management");
+        System.out.println("  1. Add volunteer");
+        System.out.println("  2. View volunteers");
+        System.out.println("  3. Edit volunteer");
+        System.out.println("  4. Delete volunteer");
+        System.out.println("  5. Create volunteer task");
+        System.out.println("  6. View tasks");
+        System.out.println("  7. Assign volunteer to task (record hours)");
+        System.out.println("  8. View assignments & total hours");
+        System.out.println("  9. Update assignment hours");
+        System.out.println(" 10. Remove assignment");
+        System.out.println("  0. Back to main menu");
+        return ConsoleIO.readInt("Choose an option: ", 0, 10);
+    }
+
+    /** @return {name, email, phone, skills, availability} */
+    public String[] promptNewVolunteer() {
+        ConsoleIO.header("Add Volunteer");
+        String name = ConsoleIO.readNonEmpty("Name         : ");
+        String email = ConsoleIO.readEmail("Email        : ");
+        String phone = ConsoleIO.readPhone("Phone        : ");
+        String skills = ConsoleIO.readNonEmpty("Skills       : ");
+        String availability = ConsoleIO.readNonEmpty("Availability (e.g. Weekends, Mon-Wed evenings): ");
+        return new String[]{name, email, phone, skills, availability};
+    }
+
+    public String[] promptEditVolunteer(Volunteer v) {
+        ConsoleIO.header("Edit Volunteer #" + v.getId() + " (press Enter to keep current value)");
+        String name = ConsoleIO.readOrKeep("Name        ", v.getName());
+        String email = ConsoleIO.readEmailOrKeep("Email       ", v.getEmail());
+        String phone = ConsoleIO.readPhoneOrKeep("Phone       ", v.getPhone());
+        String skills = ConsoleIO.readOrKeep("Skills      ", v.getSkills());
+        String availability = ConsoleIO.readOrKeep("Availability", v.getAvailability());
+        return new String[]{name, email, phone, skills, availability};
+    }
+
+    /** @return {title, description} */
+    public String[] promptNewTask() {
+        ConsoleIO.header("Create Volunteer Task");
+        String title = ConsoleIO.readNonEmpty("Task title  : ");
+        String description = ConsoleIO.readNonEmpty("Description : ");
+        return new String[]{title, description};
+    }
+
+    /** @return event id or 0 for a general task */
+    public int promptOptionalEventId() {
+        return ConsoleIO.readInt("Link to event ID (0 = general task): ", 0, Integer.MAX_VALUE);
+    }
+
+    public int promptId(String prompt) { return ConsoleIO.readId(prompt); }
+
+    public double promptHours() { return ConsoleIO.readPositiveDouble("Hours worked (max 24): ", MAX_HOURS); }
+
+    public double promptHoursOrKeep(double current) {
+        return ConsoleIO.readPositiveDoubleOrKeep("Hours (max 24)", current, MAX_HOURS);
+    }
+
+    public LocalDate promptDate() { return ConsoleIO.readDate("Date"); }
+
+    public void displayVolunteers(List<Volunteer> list) {
+        ConsoleIO.printList("Volunteers", String.format("%-4s %-20s %-24s %-14s %-24s %s",
+                "ID", "Name", "Email", "Phone", "Skills", "Availability"), list);
+    }
+
+    public void displayTasks(List<VolunteerTask> list) {
+        ConsoleIO.printList("Volunteer Tasks",
+                String.format("%-4s %-24s %-34s %s", "ID", "Title", "Description", "Event"), list);
+    }
+
+    public void displayEvents(List<Event> list) {
+        ConsoleIO.printList("Events", String.format("%-4s %-26s %-10s  %-20s %-18s %s",
+                "ID", "Name", "Date", "Location", "Type", "Stats"), list);
+    }
+
+    public void displayAssignments(List<VolunteerAssignment> list) {
+        ConsoleIO.printList("Volunteer Assignments", String.format("%-4s %-20s    %-29s %8s  %s",
+                "ID", "Volunteer", "Task", "Hours", "Date"), list);
+    }
+
+    public void displayHoursSummary(String volunteerName, double hours) {
+        System.out.println(String.format("  Total hours - %-20s : %6.1f h", volunteerName, hours));
+    }
+
+    public boolean confirm(String question) { return ConsoleIO.confirm(question); }
+
+    public void showSuccess(String message) { ConsoleIO.success(message); }
+
+    public void showError(String message) { ConsoleIO.error(message); }
+
+    public void showInfo(String message) { ConsoleIO.info(message); }
+}

@@ -1,0 +1,1494 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=35017 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+
+================================================================================
+            HOPELINK - Non-Profit Organization Management System
+                         Phase 1 - Console Edition
+================================================================================
+  First run - sample data loaded and saved to /tmp/claude-0/-home-claude/c9ff1c82-c9c6-5826-b5e1-e4e5b75720fe/scratchpad/final/hopelink_data.json
+
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 3 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Add New Donor
+--------------------------------------------------------------------------------
+Name    : Email   :   [!] Invalid email format (example: name@example.com).
+Email   : Phone   : Address :   [OK] Donor #3 (Nour Salem) added.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654321  9 Zamalek Rd, Cairo
+  3 record(s)
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654321  9 Zamalek Rd, Cairo
+  3 record(s)
+Donor ID to edit: 
+--------------------------------------------------------------------------------
+  Edit Donor #3 (press Enter to keep current value)
+--------------------------------------------------------------------------------
+Name    [Nour Salem]: Email   [nour.salem@mail.com]: Phone   [+201007654321]: Address [9 Zamalek Rd, Cairo]:   [OK] Donor #3 updated.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654322  9 Zamalek Rd, Cairo
+  3 record(s)
+Donor ID making the donation: Donation type:
+  1. Online donation
+  2. Check donation
+  3. In-kind donation (goods)
+Choose type: Amount ($):   [!] Please enter a positive number up to 10,000,000.
+Amount ($): Donation date (yyyy-MM-dd, Enter = today): Payment platform (e.g. PayPal, Visa, Fawry): Transaction reference:   >> [LoggerObserver] logged DONATION_RECORDED -> ONLINE donation #4 of $500.00 from Nour Salem
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [DONATION_RECORDED] ONLINE donation #4 of $500.00 from Nour Salem
+  [OK] OnlineDonation #4 recorded.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654322  9 Zamalek Rd, Cairo
+  3 record(s)
+Donor ID making the donation: Donation type:
+  1. Online donation
+  2. Check donation
+  3. In-kind donation (goods)
+Choose type: Estimated value of goods ($): Donation date (yyyy-MM-dd, Enter = today): Item description (e.g. 50 blankets): Condition (New / Good / Used):   >> [LoggerObserver] logged DONATION_RECORDED -> IN-KIND donation #5 of $120.00 from Nour Salem
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [DONATION_RECORDED] IN-KIND donation #5 of $120.00 from Nour Salem
+  [OK] InKindDonation #5 recorded.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donations
+--------------------------------------------------------------------------------
+ID   Type     Donor                     Amount  Date        Details
+#1   ONLINE   Amina Hassan         $    250.00  2026-10-05  via PayPal (ref TX-88341)
+#2   CHECK    Omar Khaled          $  1,000.00  2026-10-12  check #004512 (National Bank of Egypt)
+#3   IN-KIND  Amina Hassan         $    400.00  2026-10-20  40 winter blankets [New] (est. value)
+#4   ONLINE   Nour Salem           $    500.00  2026-11-03  via Visa (ref TX-90001)
+#5   IN-KIND  Nour Salem           $    120.00  2026-11-01  20 school bags [New] (est. value)
+  5 record(s)
+  [i] Total raised: $2,270.00
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donations
+--------------------------------------------------------------------------------
+ID   Type     Donor                     Amount  Date        Details
+#1   ONLINE   Amina Hassan         $    250.00  2026-10-05  via PayPal (ref TX-88341)
+#2   CHECK    Omar Khaled          $  1,000.00  2026-10-12  check #004512 (National Bank of Egypt)
+#3   IN-KIND  Amina Hassan         $    400.00  2026-10-20  40 winter blankets [New] (est. value)
+#4   ONLINE   Nour Salem           $    500.00  2026-11-03  via Visa (ref TX-90001)
+#5   IN-KIND  Nour Salem           $    120.00  2026-11-01  20 school bags [New] (est. value)
+  5 record(s)
+Donation ID to edit: 
+--------------------------------------------------------------------------------
+  Edit Donation #5 - IN-KIND (type cannot change; press Enter to keep current value)
+--------------------------------------------------------------------------------
+Amount [120.00]: Date (yyyy-MM-dd) [2026-11-01]:   >> [LoggerObserver] logged DONATION_UPDATED -> Donation #5 now $150.00 on 2026-11-01
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [DONATION_UPDATED] Donation #5 now $150.00 on 2026-11-01
+  [OK] Donation #5 updated.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donations
+--------------------------------------------------------------------------------
+ID   Type     Donor                     Amount  Date        Details
+#1   ONLINE   Amina Hassan         $    250.00  2026-10-05  via PayPal (ref TX-88341)
+#2   CHECK    Omar Khaled          $  1,000.00  2026-10-12  check #004512 (National Bank of Egypt)
+#3   IN-KIND  Amina Hassan         $    400.00  2026-10-20  40 winter blankets [New] (est. value)
+#4   ONLINE   Nour Salem           $    500.00  2026-11-03  via Visa (ref TX-90001)
+#5   IN-KIND  Nour Salem           $    150.00  2026-11-01  20 school bags [New] (est. value)
+  5 record(s)
+Donation ID to delete: Delete donation #5 (and its receipt, if any)? (y/n):   >> [LoggerObserver] logged DONATION_DELETED -> Donation #5 ($150.00 from Nour Salem) removed
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [DONATION_DELETED] Donation #5 ($150.00 from Nour Salem) removed
+  [OK] Donation deleted.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654322  9 Zamalek Rd, Cairo
+  3 record(s)
+Donor ID to delete:   [!] Nour Salem has 1 donation record(s). Delete those donations first to keep financial records consistent.
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donor List
+--------------------------------------------------------------------------------
+ID   Name                 Email                      Phone          Address
+#1   Amina Hassan         amina.hassan@mail.com      +201001112233  5 Nile St, Cairo
+#2   Omar Khaled          omar.khaled@mail.com       +201224445566  18 Tahrir Sq, Giza
+#3   Nour Salem           nour.salem@mail.com        +201007654322  9 Zamalek Rd, Cairo
+  3 record(s)
+Donor ID: 
+--------------------------------------------------------------------------------
+  Donations
+--------------------------------------------------------------------------------
+ID   Type     Donor                     Amount  Date        Details
+#4   ONLINE   Nour Salem           $    500.00  2026-11-03  via Visa (ref TX-90001)
+  1 record(s)
+  Donor: Nour Salem | Donations: 1 | Total given: $500.00
+
+--------------------------------------------------------------------------------
+  DONATIONS - Donor & Donation Management
+--------------------------------------------------------------------------------
+ 1. Add new donor
+ 2. View donor list
+ 3. Edit donor info
+ 4. Delete donor
+ 5. Record donation (type chosen -> DonationFactory)
+ 6. View donations
+ 7. Edit donation
+ 8. Delete donation
+ 9. Donor giving history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 23 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  RECEIPTS - Decorator Pattern
+--------------------------------------------------------------------------------
+ 1. Generate decorated receipt for a donation
+ 2. View generated receipts
+ 3. View a receipt
+ 4. Send receipt email to donor
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Donations
+--------------------------------------------------------------------------------
+ID   Type     Donor                     Amount  Date        Details
+#1   ONLINE   Amina Hassan         $    250.00  2026-10-05  via PayPal (ref TX-88341)
+#2   CHECK    Omar Khaled          $  1,000.00  2026-10-12  check #004512 (National Bank of Egypt)
+#3   IN-KIND  Amina Hassan         $    400.00  2026-10-20  40 winter blankets [New] (est. value)
+#4   ONLINE   Nour Salem           $    500.00  2026-11-03  via Visa (ref TX-90001)
+  4 record(s)
+Donation ID: 
+--------------------------------------------------------------------------------
+  Receipt builder for donation #4   (estimated processing cost: $1.00)
+--------------------------------------------------------------------------------
+ 1. [ ] Tax deduction statement     (+$2.00)
+ 2. [ ] Thank-you message           (+$0.50)
+ 3. [ ] Organization header         (+$0.75)
+ 4. Generate receipt
+ 0. Cancel
+Toggle 1-3, or 4 to generate: 
+--------------------------------------------------------------------------------
+  Receipt builder for donation #4   (estimated processing cost: $3.00)
+--------------------------------------------------------------------------------
+ 1. [X] Tax deduction statement     (+$2.00)
+ 2. [ ] Thank-you message           (+$0.50)
+ 3. [ ] Organization header         (+$0.75)
+ 4. Generate receipt
+ 0. Cancel
+Toggle 1-3, or 4 to generate: 
+--------------------------------------------------------------------------------
+  Receipt builder for donation #4   (estimated processing cost: $3.50)
+--------------------------------------------------------------------------------
+ 1. [X] Tax deduction statement     (+$2.00)
+ 2. [X] Thank-you message           (+$0.50)
+ 3. [ ] Organization header         (+$0.75)
+ 4. Generate receipt
+ 0. Cancel
+Toggle 1-3, or 4 to generate: 
+--------------------------------------------------------------------------------
+  Receipt builder for donation #4   (estimated processing cost: $4.25)
+--------------------------------------------------------------------------------
+ 1. [X] Tax deduction statement     (+$2.00)
+ 2. [X] Thank-you message           (+$0.50)
+ 3. [X] Organization header         (+$0.75)
+ 4. Generate receipt
+ 0. Cancel
+Toggle 1-3, or 4 to generate: 
+==============================================
+        HOPELINK NON-PROFIT ORGANIZATION      
+   12 Hope Street, Cairo | info@hopelink.org  
+        Registered Charity No. HL-2026-001    
+==============================================
+RECEIPT No. R-0004
+Donor    : Nour Salem <nour.salem@mail.com>
+Address  : 9 Zamalek Rd, Cairo
+Donation : ONLINE - via Visa (ref TX-90001)
+Amount   : $500.00
+Date     : 2026-11-03
+--- TAX DEDUCTION STATEMENT ---
+Tax-deductible amount: $500.00
+No goods or services were provided in exchange for this contribution.
+--- THANK YOU ---
+Dear Nour Salem, thank you for your generosity.
+Your support helps HopeLink reach families in need.
+----------------------------------------------
+Receipt processing cost: $4.25
+  [OK] Receipt saved for donation #4.
+
+--------------------------------------------------------------------------------
+  RECEIPTS - Decorator Pattern
+--------------------------------------------------------------------------------
+ 1. Generate decorated receipt for a donation
+ 2. View generated receipts
+ 3. View a receipt
+ 4. Send receipt email to donor
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Generated Receipts
+--------------------------------------------------------------------------------
+Donation   Donor                  Cost
+#4         Nour Salem             $4.25
+  1 record(s)
+
+--------------------------------------------------------------------------------
+  RECEIPTS - Decorator Pattern
+--------------------------------------------------------------------------------
+ 1. Generate decorated receipt for a donation
+ 2. View generated receipts
+ 3. View a receipt
+ 4. Send receipt email to donor
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Generated Receipts
+--------------------------------------------------------------------------------
+Donation   Donor                  Cost
+#4         Nour Salem             $4.25
+  1 record(s)
+Donation ID of receipt: 
+==============================================
+        HOPELINK NON-PROFIT ORGANIZATION      
+   12 Hope Street, Cairo | info@hopelink.org  
+        Registered Charity No. HL-2026-001    
+==============================================
+RECEIPT No. R-0004
+Donor    : Nour Salem <nour.salem@mail.com>
+Address  : 9 Zamalek Rd, Cairo
+Donation : ONLINE - via Visa (ref TX-90001)
+Amount   : $500.00
+Date     : 2026-11-03
+--- TAX DEDUCTION STATEMENT ---
+Tax-deductible amount: $500.00
+No goods or services were provided in exchange for this contribution.
+--- THANK YOU ---
+Dear Nour Salem, thank you for your generosity.
+Your support helps HopeLink reach families in need.
+----------------------------------------------
+Receipt processing cost: $4.25
+
+--------------------------------------------------------------------------------
+  RECEIPTS - Decorator Pattern
+--------------------------------------------------------------------------------
+ 1. Generate decorated receipt for a donation
+ 2. View generated receipts
+ 3. View a receipt
+ 4. Send receipt email to donor
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Generated Receipts
+--------------------------------------------------------------------------------
+Donation   Donor                  Cost
+#4         Nour Salem             $4.25
+  1 record(s)
+Donation ID of receipt to email: [EMAIL] To: nour.salem@mail.com | Subject: HopeLink Notification
+        ==============================================
+                HOPELINK NON-PROFIT ORGANIZATION      
+           12 Hope Street, Cairo | info@hopelink.org  
+                Registered Charity No. HL-2026-001    
+        ==============================================
+        RECEIPT No. R-0004
+        Donor    : Nour Salem <nour.salem@mail.com>
+        Address  : 9 Zamalek Rd, Cairo
+        Donation : ONLINE - via Visa (ref TX-90001)
+        Amount   : $500.00
+        Date     : 2026-11-03
+        --- TAX DEDUCTION STATEMENT ---
+        Tax-deductible amount: $500.00
+        No goods or services were provided in exchange for this contribution.
+        --- THANK YOU ---
+        Dear Nour Salem, thank you for your generosity.
+        Your support helps HopeLink reach families in need.
+  [OK] Receipt emailed to nour.salem@mail.com.
+
+--------------------------------------------------------------------------------
+  RECEIPTS - Decorator Pattern
+--------------------------------------------------------------------------------
+ 1. Generate decorated receipt for a donation
+ 2. View generated receipts
+ 3. View a receipt
+ 4. Send receipt email to donor
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 31 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Add Volunteer
+--------------------------------------------------------------------------------
+Name         : Email        : Phone        : Skills       : Availability (e.g. Weekends, Mon-Wed evenings):   [OK] Volunteer #3 (Hana Ali) added.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteers
+--------------------------------------------------------------------------------
+ID   Name                 Email                    Phone          Skills                   Availability
+#1   Sara Mostafa         sara.m@mail.com          +201112223344  First aid, Logistics     Weekends
+#2   Youssef Adel         youssef.adel@mail.com    +201556667788  Teaching, Arabic/English Mon-Wed evenings
+#3   Hana Ali             hana.ali@mail.com        +201113334455  Photography              Fridays
+  3 record(s)
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteers
+--------------------------------------------------------------------------------
+ID   Name                 Email                    Phone          Skills                   Availability
+#1   Sara Mostafa         sara.m@mail.com          +201112223344  First aid, Logistics     Weekends
+#2   Youssef Adel         youssef.adel@mail.com    +201556667788  Teaching, Arabic/English Mon-Wed evenings
+#3   Hana Ali             hana.ali@mail.com        +201113334455  Photography              Fridays
+  3 record(s)
+Volunteer ID to edit: 
+--------------------------------------------------------------------------------
+  Edit Volunteer #3 (press Enter to keep current value)
+--------------------------------------------------------------------------------
+Name         [Hana Ali]: Email        [hana.ali@mail.com]: Phone        [+201113334455]: Skills       [Photography]: Availability [Fridays]:   [OK] Volunteer #3 updated.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Create Volunteer Task
+--------------------------------------------------------------------------------
+Task title  : Description : 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+  1 record(s)
+Link to event ID (0 = general task):   [OK] Task #2 created.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteers
+--------------------------------------------------------------------------------
+ID   Name                 Email                    Phone          Skills                   Availability
+#1   Sara Mostafa         sara.m@mail.com          +201112223344  First aid, Logistics     Weekends
+#2   Youssef Adel         youssef.adel@mail.com    +201556667788  Teaching, Arabic/English Mon-Wed evenings
+#3   Hana Ali             hana.ali@mail.com        +201113334455  Photography, Social media Fridays
+  3 record(s)
+Volunteer ID to assign: 
+--------------------------------------------------------------------------------
+  Volunteer Tasks
+--------------------------------------------------------------------------------
+ID   Title                    Description                        Event
+#1   Sort donated clothes     Sort and pack items by size        event #1 Winter Clothes Drive
+#2   Event photography        Photograph the charity drive       event #1 Winter Clothes Drive
+  2 record(s)
+Task ID: Hours worked (max 24):   [!] Please enter a positive number up to 24.
+Hours worked (max 24): Date (yyyy-MM-dd, Enter = today):   [OK] Assignment #2 recorded.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteers
+--------------------------------------------------------------------------------
+ID   Name                 Email                    Phone          Skills                   Availability
+#1   Sara Mostafa         sara.m@mail.com          +201112223344  First aid, Logistics     Weekends
+#2   Youssef Adel         youssef.adel@mail.com    +201556667788  Teaching, Arabic/English Mon-Wed evenings
+#3   Hana Ali             hana.ali@mail.com        +201113334455  Photography, Social media Fridays
+  3 record(s)
+Volunteer ID to assign: 
+--------------------------------------------------------------------------------
+  Volunteer Tasks
+--------------------------------------------------------------------------------
+ID   Title                    Description                        Event
+#1   Sort donated clothes     Sort and pack items by size        event #1 Winter Clothes Drive
+#2   Event photography        Photograph the charity drive       event #1 Winter Clothes Drive
+  2 record(s)
+Task ID:   [!] Hana Ali is already assigned to this task. Use option 9 to update hours.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteer Assignments
+--------------------------------------------------------------------------------
+ID   Volunteer               Task                             Hours  Date
+#1   Sara Mostafa         -> task #1   Sort donated clothes        4.0 h  2026-11-01
+#2   Hana Ali             -> task #2   Event photography           5.0 h  2026-11-03
+  2 record(s)
+  Total hours - Sara Mostafa         :    4.0 h
+  Total hours - Youssef Adel         :    0.0 h
+  Total hours - Hana Ali             :    5.0 h
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteer Assignments
+--------------------------------------------------------------------------------
+ID   Volunteer               Task                             Hours  Date
+#1   Sara Mostafa         -> task #1   Sort donated clothes        4.0 h  2026-11-01
+#2   Hana Ali             -> task #2   Event photography           5.0 h  2026-11-03
+  2 record(s)
+Assignment ID: Hours (max 24) [5.00]:   [OK] Hours updated.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Volunteers
+--------------------------------------------------------------------------------
+ID   Name                 Email                    Phone          Skills                   Availability
+#1   Sara Mostafa         sara.m@mail.com          +201112223344  First aid, Logistics     Weekends
+#2   Youssef Adel         youssef.adel@mail.com    +201556667788  Teaching, Arabic/English Mon-Wed evenings
+#3   Hana Ali             hana.ali@mail.com        +201113334455  Photography, Social media Fridays
+  3 record(s)
+Volunteer ID to delete: Delete volunteer Youssef Adel and all their assignments? (y/n):   [OK] Volunteer deleted; 0 assignment(s) removed.
+
+--------------------------------------------------------------------------------
+  VOLUNTEERS - Volunteer Management
+--------------------------------------------------------------------------------
+  1. Add volunteer
+  2. View volunteers
+  3. Edit volunteer
+  4. Delete volunteer
+  5. Create volunteer task
+  6. View tasks
+  7. Assign volunteer to task (record hours)
+  8. View assignments & total hours
+  9. Update assignment hours
+ 10. Remove assignment
+  0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 40 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Create Event
+--------------------------------------------------------------------------------
+Event name : Event date (yyyy-MM-dd, Enter = today): Location   : Event type:
+  1. Fundraiser
+  2. Charity Drive
+  3. Workshop
+  4. Awareness Campaign
+  5. Community Service
+Choose type:   >> [LoggerObserver] logged EVENT_CREATED -> Event #2 'Charity Gala Dinner' (Fundraiser) scheduled for 2026-12-20 at Nile Ritz Hall
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [EVENT_CREATED] Event #2 'Charity Gala Dinner' (Fundraiser) scheduled for 2026-12-20 at Nile Ritz Hall
+  [OK] Event #2 created.
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-20  Nile Ritz Hall       Fundraiser         regs:0   attended:0
+  2 record(s)
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-20  Nile Ritz Hall       Fundraiser         regs:0   attended:0
+  2 record(s)
+Event ID to update: 
+--------------------------------------------------------------------------------
+  Update Event #2 (press Enter to keep current value)
+--------------------------------------------------------------------------------
+Name     [Charity Gala Dinner]: Date     (yyyy-MM-dd) [2026-12-20]: Location [Nile Ritz Hall]: Change type (currently Fundraiser)? (y/n):   >> [LoggerObserver] logged EVENT_UPDATED -> Event #2 is now 'Charity Gala Dinner' on 2026-12-21 at Nile Ritz Hall (Fundraiser)
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [EVENT_UPDATED] Event #2 is now 'Charity Gala Dinner' on 2026-12-21 at Nile Ritz Hall (Fundraiser)
+  [OK] Event #2 updated.
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-21  Nile Ritz Hall       Fundraiser         regs:0   attended:0
+  2 record(s)
+Event ID to register for: Attendee name    : Contact (email or phone):   >> [LoggerObserver] logged EVENT_REGISTRATION -> Ahmed Nabil registered for event #2 'Charity Gala Dinner'
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [EVENT_REGISTRATION] Ahmed Nabil registered for event #2 'Charity Gala Dinner'
+  [OK] Registration #2 created.
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-21  Nile Ritz Hall       Fundraiser         regs:1   attended:0
+  2 record(s)
+Event ID to register for: Attendee name    : Contact (email or phone):   >> [LoggerObserver] logged EVENT_REGISTRATION -> Dina Farouk registered for event #2 'Charity Gala Dinner'
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [EVENT_REGISTRATION] Dina Farouk registered for event #2 'Charity Gala Dinner'
+  [OK] Registration #3 created.
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-21  Nile Ritz Hall       Fundraiser         regs:2   attended:0
+  2 record(s)
+Event ID: 
+--------------------------------------------------------------------------------
+  Registrations for #2 Charity Gala Dinner
+--------------------------------------------------------------------------------
+ID   Attendee               Contact                    Status
+#2   Ahmed Nabil            ahmed.n@mail.com           registered 2026-11-03  not yet attended
+#3   Dina Farouk            +201234567890              registered 2026-11-03  not yet attended
+  2 record(s)
+Registration ID: Mark as attended (y) or absent (n)? (y/n):   >> [LoggerObserver] logged ATTENDANCE_MARKED -> Ahmed Nabil marked PRESENT at event #2
+  >> [EmailNotifierObserver] [EMAIL] To: coordinator@hopelink.org | Subject: HopeLink Notification
+        [ATTENDANCE_MARKED] Ahmed Nabil marked PRESENT at event #2
+  [OK] Ahmed Nabil marked present.
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Events
+--------------------------------------------------------------------------------
+ID   Name                       Date        Location             Type               Stats
+#1   Winter Clothes Drive       2026-12-05  Cairo Community Hall Charity Drive      regs:1   attended:0
+#2   Charity Gala Dinner        2026-12-21  Nile Ritz Hall       Fundraiser         regs:2   attended:1
+  2 record(s)
+Event ID: 
+--------------------------------------------------------------------------------
+  Registrations for #2 Charity Gala Dinner
+--------------------------------------------------------------------------------
+ID   Attendee               Contact                    Status
+#2   Ahmed Nabil            ahmed.n@mail.com           registered 2026-11-03  ATTENDED
+#3   Dina Farouk            +201234567890              registered 2026-11-03  not yet attended
+  2 record(s)
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Attendance Report
+--------------------------------------------------------------------------------
+ID   Event                      Date         Registered   Attended     Rate
+#1   Winter Clothes Drive       2026-12-05            1          0       0%
+#2   Charity Gala Dinner        2026-12-21            2          1      50%
+
+--------------------------------------------------------------------------------
+  EVENTS - Event Management (Observer pattern: watch the >> lines)
+--------------------------------------------------------------------------------
+ 1. Create event
+ 2. View events
+ 3. Update event
+ 4. Delete event
+ 5. Register attendee
+ 6. View registrations for an event
+ 7. Mark attendance
+ 8. Attendance report
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 59 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Add Beneficiary
+--------------------------------------------------------------------------------
+Name             : Contact phone    : Email (optional) : Needs (e.g. Food, Medicine, School supplies):   [OK] Beneficiary #3 (Hassan Omar) added.
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Beneficiaries
+--------------------------------------------------------------------------------
+ID   Name                 Phone          Email                    Needs
+#1   Mona Ibrahim         +201009998877  -                        Food, Winter clothing
+#2   Karim Saeed          +201201234567  karim.s@mail.com         School supplies
+#3   Hassan Omar          +201066677788  -                        Medicine
+  3 record(s)
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Beneficiaries
+--------------------------------------------------------------------------------
+ID   Name                 Phone          Email                    Needs
+#1   Mona Ibrahim         +201009998877  -                        Food, Winter clothing
+#2   Karim Saeed          +201201234567  karim.s@mail.com         School supplies
+#3   Hassan Omar          +201066677788  -                        Medicine
+  3 record(s)
+Beneficiary ID to edit: 
+--------------------------------------------------------------------------------
+  Edit Beneficiary #3 (press Enter to keep current value)
+--------------------------------------------------------------------------------
+Name  [Hassan Omar]: Phone [+201066677788]: Email (optional) [-]: Needs [Medicine]:   [OK] Beneficiary #3 updated.
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Beneficiaries
+--------------------------------------------------------------------------------
+ID   Name                 Phone          Email                    Needs
+#1   Mona Ibrahim         +201009998877  -                        Food, Winter clothing
+#2   Karim Saeed          +201201234567  karim.s@mail.com         School supplies
+#3   Hassan Omar          +201066677788  hassan.o@mail.com        Medicine, Food
+  3 record(s)
+Beneficiary ID receiving resources: Resource (e.g. Food parcel, Blanket): Quantity (1-100000): Distribution date (yyyy-MM-dd, Enter = today):   [OK] Distribution #2 recorded.
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Resource Distributions
+--------------------------------------------------------------------------------
+ID   Beneficiary          Resource                 Quantity   Date
+#1   Mona Ibrahim         Food parcel              qty 2      2026-10-28
+#2   Hassan Omar          Medicine kit             qty 1      2026-11-03
+  2 record(s)
+  Totals per resource:
+    food parcel              2
+    medicine kit             1
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Beneficiaries
+--------------------------------------------------------------------------------
+ID   Name                 Phone          Email                    Needs
+#1   Mona Ibrahim         +201009998877  -                        Food, Winter clothing
+#2   Karim Saeed          +201201234567  karim.s@mail.com         School supplies
+#3   Hassan Omar          +201066677788  hassan.o@mail.com        Medicine, Food
+  3 record(s)
+Beneficiary ID to delete: Delete beneficiary Karim Saeed? (y/n):   [OK] Beneficiary deleted.
+
+--------------------------------------------------------------------------------
+  BENEFICIARIES - Beneficiary Management
+--------------------------------------------------------------------------------
+ 1. Add beneficiary
+ 2. View beneficiaries
+ 3. Edit beneficiary
+ 4. Delete beneficiary
+ 5. Record resource distribution
+ 6. View distributions (with totals per resource)
+ 7. Delete distribution record
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 66 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: none)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option:   [i] No strategy selected yet - choose one now.
+Select strategy:
+  1. Email
+  2. SMS
+  3. Social Media
+Strategy:   [OK] Strategy set to Email.
+Recipient (email address, e.g. name@example.com):   [!] Not a valid recipient for Email.
+Recipient (email address, e.g. name@example.com): Message:   [EMAIL] To: amina.hassan@mail.com | Subject: HopeLink Notification
+          Reminder: Winter Clothes Drive is on Dec 5. See you there!
+  [OK] Message sent via Email.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Email)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Select strategy:
+  1. Email
+  2. SMS
+  3. Social Media
+Strategy:   [OK] Strategy set to SMS.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: SMS)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Recipient (phone number, e.g. +201001234567): Message:   [SMS] To: +201001112233 | Thank you for your donation to HopeLink! (40/160 chars)
+  [OK] Message sent via SMS.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: SMS)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Select strategy:
+  1. Email
+  2. SMS
+  3. Social Media
+Strategy:   [OK] Strategy set to Social Media.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Social Media)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Recipient (social handle, e.g. @hopelink_fan): Message:   [SOCIAL] Posted on HopeLink page, mentioning @hopelink_fan: "Join us at the Charity Gala Dinner on Dec 21!" #HopeLink #GiveHope
+  [OK] Message sent via Social Media.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Social Media)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Send to:
+  1. All donors
+  2. All volunteers
+  3. All beneficiaries
+Group: Message:   [SOCIAL] Posted on HopeLink page, mentioning @aminahassan: "HopeLink thanks all our donors this season" #HopeLink #GiveHope
+  [SOCIAL] Posted on HopeLink page, mentioning @omarkhaled: "HopeLink thanks all our donors this season" #HopeLink #GiveHope
+  [SOCIAL] Posted on HopeLink page, mentioning @noursalem: "HopeLink thanks all our donors this season" #HopeLink #GiveHope
+  [OK] 3 message(s) sent.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Social Media)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Select strategy:
+  1. Email
+  2. SMS
+  3. Social Media
+Strategy:   [OK] Strategy set to Email.
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Email)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: Send to:
+  1. All donors
+  2. All volunteers
+  3. All beneficiaries
+Group: Message:   [EMAIL] To: hassan.o@mail.com | Subject: HopeLink Notification
+          Food parcels are available for pickup this Saturday
+  [OK] 1 message(s) sent, 1 skipped (no valid contact).
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Email)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  Sent Message History
+--------------------------------------------------------------------------------
+Time       Channel         Recipient                    Message
+[01:27:14] Email        -> amina.hassan@mail.com        "Reminder: Winter Clothes Drive is on ..."
+[01:27:14] SMS          -> +201001112233                "Thank you for your donation to HopeLink!"
+[01:27:14] Social Media -> @hopelink_fan                "Join us at the Charity Gala Dinner on..."
+[01:27:14] Social Media -> @aminahassan                 "HopeLink thanks all our donors this s..."
+[01:27:14] Social Media -> @omarkhaled                  "HopeLink thanks all our donors this s..."
+[01:27:14] Social Media -> @noursalem                   "HopeLink thanks all our donors this s..."
+[01:27:14] Email        -> hassan.o@mail.com            "Food parcels are available for pickup..."
+  7 record(s)
+
+--------------------------------------------------------------------------------
+  COMMUNICATION - Strategy Pattern   (current strategy: Email)
+--------------------------------------------------------------------------------
+ 1. Select communication strategy
+ 2. Send message to a recipient
+ 3. Broadcast to a group (donors / volunteers / beneficiaries)
+ 4. View sent message history
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 77 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+--------------------------------------------------------------------------------
+  SYSTEM LOG - Singleton SystemLogger (77 entries)
+--------------------------------------------------------------------------------
+ 1. View full system log (refresh)
+ 2. View last 10 entries
+ 3. View CRUD Lookup Table (Donations module)
+ 4. Database status & save now (JSON - Singleton JsonDatabase)
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  System Log - last 10 entries
+--------------------------------------------------------------------------------
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Email
+[2026-11-03 01:27:14] [COMMUNICATION] Email message sent to amina.hassan@mail.com
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to SMS
+[2026-11-03 01:27:14] [COMMUNICATION] SMS message sent to +201001112233
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Social Media
+[2026-11-03 01:27:14] [COMMUNICATION] Social Media message sent to @hopelink_fan
+[2026-11-03 01:27:14] [COMMUNICATION] Broadcast via Social Media to donors: 3 sent, 0 skipped
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Email
+[2026-11-03 01:27:14] [COMMUNICATION] Broadcast via Email to beneficiaries: 1 sent, 1 skipped
+[2026-11-03 01:27:14] [COMMUNICATION] Viewed message history
+  10 entries shown
+
+--------------------------------------------------------------------------------
+  SYSTEM LOG - Singleton SystemLogger (77 entries)
+--------------------------------------------------------------------------------
+ 1. View full system log (refresh)
+ 2. View last 10 entries
+ 3. View CRUD Lookup Table (Donations module)
+ 4. Database status & save now (JSON - Singleton JsonDatabase)
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  CRUD Lookup Table - Donations Module
+--------------------------------------------------------------------------------
++------------------------+--------+----------+---------+--------------+
+| User Function          | Donor  | Donation | Receipt | Notification |
++------------------------+--------+----------+---------+--------------+
+| Add new donor          |   C    |          |         |              |
+| View donor list        |   R    |          |         |              |
+| Edit donor info        |   U    |          |         |              |
+| Delete donor           |   D    |    R     |         |              |
+| Record donation        |   R    |    C     |         |      C       |
+| View donations         |   R    |    R     |         |              |
+| Edit donation          |        |    U     |         |      C       |
+| Delete donation        |        |    D     |    D    |      C       |
+| Donor giving history   |   R    |    R     |         |              |
+| Generate receipt       |   R    |    R     |    C    |              |
+| View receipt           |        |    R     |    R    |              |
+| Send receipt email     |   R    |    R     |    R    |      C       |
++------------------------+--------+----------+---------+--------------+
+Legend: C = Create, R = Read, U = Update, D = Delete
+Notification 'C' = an EmailNotification created by NotificationFactory
+(via EmailNotifierObserver for donation changes, or directly when emailing a receipt).
+
+--------------------------------------------------------------------------------
+  SYSTEM LOG - Singleton SystemLogger (78 entries)
+--------------------------------------------------------------------------------
+ 1. View full system log (refresh)
+ 2. View last 10 entries
+ 3. View CRUD Lookup Table (Donations module)
+ 4. Database status & save now (JSON - Singleton JsonDatabase)
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  System Log - all entries
+--------------------------------------------------------------------------------
+[2026-11-03 01:27:14] [SYSTEM       ] Sample data loaded
+[2026-11-03 01:27:14] [SYSTEM       ] Observers registered on EventManager and DonationManager
+[2026-11-03 01:27:14] [SYSTEM       ] HopeLink started
+[2026-11-03 01:27:14] [DONATION     ] Opened Donations menu
+[2026-11-03 01:27:14] [DONATION     ] Donor created: #3 Nour Salem
+[2026-11-03 01:27:14] [DONATION     ] Viewed donor list (3 donors)
+[2026-11-03 01:27:14] [DONATION     ] Donor updated: #3 Nour Salem
+[2026-11-03 01:27:14] [FACTORY      ] DonationFactory created OnlineDonation #4
+[2026-11-03 01:27:14] [OBSERVER     ] DONATION_RECORDED: ONLINE donation #4 of $500.00 from Nour Salem
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for DONATION_RECORDED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [DONATION     ] Donation recorded: #4 ONLINE $500.00 from Nour Salem
+[2026-11-03 01:27:14] [FACTORY      ] DonationFactory created InKindDonation #5
+[2026-11-03 01:27:14] [OBSERVER     ] DONATION_RECORDED: IN-KIND donation #5 of $120.00 from Nour Salem
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for DONATION_RECORDED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [DONATION     ] Donation recorded: #5 IN-KIND $120.00 from Nour Salem
+[2026-11-03 01:27:14] [DONATION     ] Viewed donations (5 records)
+[2026-11-03 01:27:14] [OBSERVER     ] DONATION_UPDATED: Donation #5 now $150.00 on 2026-11-01
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for DONATION_UPDATED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [DONATION     ] Donation updated: #5
+[2026-11-03 01:27:14] [OBSERVER     ] DONATION_DELETED: Donation #5 ($150.00 from Nour Salem) removed
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for DONATION_DELETED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [DONATION     ] Donation deleted: #5
+[2026-11-03 01:27:14] [DONATION     ] Viewed giving history of donor #3
+[2026-11-03 01:27:14] [RECEIPT      ] Opened Receipts menu
+[2026-11-03 01:27:14] [RECEIPT      ] Receipt generated for donation #4 decorators=TaxDeduction+ThankYouMessage+OrganizationHeader cost=$4.25
+[2026-11-03 01:27:14] [RECEIPT      ] Viewed generated receipts (1)
+[2026-11-03 01:27:14] [RECEIPT      ] Viewed generated receipts (1)
+[2026-11-03 01:27:14] [RECEIPT      ] Viewed a stored receipt
+[2026-11-03 01:27:14] [RECEIPT      ] Viewed generated receipts (1)
+[2026-11-03 01:27:14] [FACTORY      ] NotificationFactory created EmailNotification
+[2026-11-03 01:27:14] [RECEIPT      ] Receipt for donation #4 emailed to nour.salem@mail.com
+[2026-11-03 01:27:14] [VOLUNTEER    ] Opened Volunteers menu
+[2026-11-03 01:27:14] [VOLUNTEER    ] Volunteer created: #3 Hana Ali
+[2026-11-03 01:27:14] [VOLUNTEER    ] Viewed volunteer list
+[2026-11-03 01:27:14] [VOLUNTEER    ] Volunteer updated: #3 Hana Ali
+[2026-11-03 01:27:14] [VOLUNTEER    ] Task created: #2 Event photography for event #1
+[2026-11-03 01:27:14] [VOLUNTEER    ] Assignment #2: Hana Ali -> task #2 (5.0 h)
+[2026-11-03 01:27:14] [VOLUNTEER    ] Viewed assignments
+[2026-11-03 01:27:14] [VOLUNTEER    ] Assignment #2 hours set to 6.0
+[2026-11-03 01:27:14] [VOLUNTEER    ] Volunteer deleted: #2 (0 assignment(s) removed)
+[2026-11-03 01:27:14] [EVENT        ] Opened Events menu
+[2026-11-03 01:27:14] [OBSERVER     ] EVENT_CREATED: Event #2 'Charity Gala Dinner' (Fundraiser) scheduled for 2026-12-20 at Nile Ritz Hall
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for EVENT_CREATED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [EVENT        ] Event created via controller: #2
+[2026-11-03 01:27:14] [EVENT        ] Viewed event list
+[2026-11-03 01:27:14] [OBSERVER     ] EVENT_UPDATED: Event #2 is now 'Charity Gala Dinner' on 2026-12-21 at Nile Ritz Hall (Fundraiser)
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for EVENT_UPDATED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [EVENT        ] Event updated via controller: #2
+[2026-11-03 01:27:14] [OBSERVER     ] EVENT_REGISTRATION: Ahmed Nabil registered for event #2 'Charity Gala Dinner'
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for EVENT_REGISTRATION sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [EVENT        ] Registration #2 for event #2
+[2026-11-03 01:27:14] [OBSERVER     ] EVENT_REGISTRATION: Dina Farouk registered for event #2 'Charity Gala Dinner'
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for EVENT_REGISTRATION sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [EVENT        ] Registration #3 for event #2
+[2026-11-03 01:27:14] [OBSERVER     ] ATTENDANCE_MARKED: Ahmed Nabil marked PRESENT at event #2
+[2026-11-03 01:27:14] [OBSERVER     ] Email alert for ATTENDANCE_MARKED sent to coordinator@hopelink.org
+[2026-11-03 01:27:14] [EVENT        ] Attendance updated for registration #2
+[2026-11-03 01:27:14] [EVENT        ] Viewed registrations for event #2
+[2026-11-03 01:27:14] [EVENT        ] Viewed attendance report
+[2026-11-03 01:27:14] [BENEFICIARY  ] Opened Beneficiaries menu
+[2026-11-03 01:27:14] [BENEFICIARY  ] Beneficiary created: #3 Hassan Omar
+[2026-11-03 01:27:14] [BENEFICIARY  ] Viewed beneficiary list
+[2026-11-03 01:27:14] [BENEFICIARY  ] Beneficiary updated: #3 Hassan Omar
+[2026-11-03 01:27:14] [BENEFICIARY  ] Distribution #2: 1 x Medicine kit to Hassan Omar
+[2026-11-03 01:27:14] [BENEFICIARY  ] Viewed distributions
+[2026-11-03 01:27:14] [BENEFICIARY  ] Beneficiary deleted: #2 Karim Saeed
+[2026-11-03 01:27:14] [COMMUNICATION] Opened Communication menu
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Email
+[2026-11-03 01:27:14] [COMMUNICATION] Email message sent to amina.hassan@mail.com
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to SMS
+[2026-11-03 01:27:14] [COMMUNICATION] SMS message sent to +201001112233
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Social Media
+[2026-11-03 01:27:14] [COMMUNICATION] Social Media message sent to @hopelink_fan
+[2026-11-03 01:27:14] [COMMUNICATION] Broadcast via Social Media to donors: 3 sent, 0 skipped
+[2026-11-03 01:27:14] [STRATEGY     ] Communication strategy set to Email
+[2026-11-03 01:27:14] [COMMUNICATION] Broadcast via Email to beneficiaries: 1 sent, 1 skipped
+[2026-11-03 01:27:14] [COMMUNICATION] Viewed message history
+[2026-11-03 01:27:14] [SYSTEM       ] Viewed CRUD lookup table
+  78 entries shown
+
+--------------------------------------------------------------------------------
+  SYSTEM LOG - Singleton SystemLogger (78 entries)
+--------------------------------------------------------------------------------
+ 1. View full system log (refresh)
+ 2. View last 10 entries
+ 3. View CRUD Lookup Table (Donations module)
+ 4. Database status & save now (JSON - Singleton JsonDatabase)
+ 0. Back to main menu
+Choose an option: 
+--------------------------------------------------------------------------------
+  MAIN MENU
+--------------------------------------------------------------------------------
+ 1. Donations       (Donor CRUD, record donation via Factory)
+ 2. Receipts        (Decorator: build decorated receipts, email them)
+ 3. Volunteers      (Volunteer CRUD, tasks, assignments with hours)
+ 4. Events          (Event CRUD, registration, attendance - Observer demo)
+ 5. Beneficiaries   (Beneficiary CRUD, resource distribution)
+ 6. Communication   (Strategy: Email / SMS / Social Media)
+ 7. System Log      (Singleton logger - 78 entries) + CRUD Lookup Table
+ 0. Exit
+Choose an option: 
+Thank you for using HopeLink. Goodbye!

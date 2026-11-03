@@ -1,0 +1,78 @@
+package view;
+
+import model.Beneficiary;
+import model.ResourceDistribution;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+/** VIEW - console screens for beneficiaries and resource distributions. */
+public class BeneficiaryView {
+
+    public int showMenu() {
+        ConsoleIO.header("BENEFICIARIES - Beneficiary Management");
+        System.out.println(" 1. Add beneficiary");
+        System.out.println(" 2. View beneficiaries");
+        System.out.println(" 3. Edit beneficiary");
+        System.out.println(" 4. Delete beneficiary");
+        System.out.println(" 5. Record resource distribution");
+        System.out.println(" 6. View distributions (with totals per resource)");
+        System.out.println(" 7. Delete distribution record");
+        System.out.println(" 0. Back to main menu");
+        return ConsoleIO.readInt("Choose an option: ", 0, 7);
+    }
+
+    /** @return {name, email, phone, needs} - email may be "" */
+    public String[] promptNewBeneficiary() {
+        ConsoleIO.header("Add Beneficiary");
+        String name = ConsoleIO.readNonEmpty("Name             : ");
+        String phone = ConsoleIO.readPhone("Contact phone    : ");
+        String email = ConsoleIO.readOptionalEmail("Email (optional) : ");
+        String needs = ConsoleIO.readNonEmpty("Needs (e.g. Food, Medicine, School supplies): ");
+        return new String[]{name, email, phone, needs};
+    }
+
+    public String[] promptEditBeneficiary(Beneficiary b) {
+        ConsoleIO.header("Edit Beneficiary #" + b.getId() + " (press Enter to keep current value)");
+        String name = ConsoleIO.readOrKeep("Name ", b.getName());
+        String phone = ConsoleIO.readPhoneOrKeep("Phone", b.getPhone());
+        String email = b.getEmail().isEmpty()
+                ? ConsoleIO.readOptionalEmail("Email (optional) [-]: ")
+                : ConsoleIO.readEmailOrKeep("Email", b.getEmail());
+        String needs = ConsoleIO.readOrKeep("Needs", b.getNeeds());
+        return new String[]{name, email, phone, needs};
+    }
+
+    public String promptResource() { return ConsoleIO.readNonEmpty("Resource (e.g. Food parcel, Blanket): "); }
+
+    public int promptQuantity() { return ConsoleIO.readInt("Quantity (1-100000): ", 1, 100000); }
+
+    public LocalDate promptDate() { return ConsoleIO.readDate("Distribution date"); }
+
+    public int promptId(String prompt) { return ConsoleIO.readId(prompt); }
+
+    public void displayBeneficiaries(List<Beneficiary> list) {
+        ConsoleIO.printList("Beneficiaries",
+                String.format("%-4s %-20s %-14s %-24s %s", "ID", "Name", "Phone", "Email", "Needs"), list);
+    }
+
+    public void displayDistributions(List<ResourceDistribution> list, Map<String, Integer> totals) {
+        ConsoleIO.printList("Resource Distributions",
+                String.format("%-4s %-20s %-24s %-10s %s", "ID", "Beneficiary", "Resource", "Quantity", "Date"), list);
+        if (!totals.isEmpty()) {
+            System.out.println("  Totals per resource:");
+            for (Map.Entry<String, Integer> e : totals.entrySet()) {
+                System.out.println(String.format("    %-24s %d", e.getKey(), e.getValue()));
+            }
+        }
+    }
+
+    public boolean confirm(String question) { return ConsoleIO.confirm(question); }
+
+    public void showSuccess(String message) { ConsoleIO.success(message); }
+
+    public void showError(String message) { ConsoleIO.error(message); }
+
+    public void showInfo(String message) { ConsoleIO.info(message); }
+}

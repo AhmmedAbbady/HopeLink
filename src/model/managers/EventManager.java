@@ -1,0 +1,122 @@
+package model.managers;
+
+import model.Event;
+import model.Registration;
+import patterns.observer.Observer;
+import patterns.observer.Subject;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** MODEL - in-memory store for events and registrations. OBSERVER Subject. */
+public class EventManager implements Subject {
+    private final List<Event> events = new ArrayList<>();
+    private final List<Observer> observers = new ArrayList<>();
+    private int nextEventId = 1;
+    private int nextRegistrationId = 1;
+
+    public Event createEvent(String name, LocalDate date, String location, String type) {
+        Event event = new Event(nextEventId++, name, date, location, type);
+        events.add(event);
+        notifyObservers("EVENT_CREATED", "Event #" + event.getId() + " '" + name + "' (" + type
+                + ") scheduled for " + date + " at " + location);
+        return event;
+    }
+
+    public Event findEvent(int id) {
+        for (Event e : events) {
+            if (e.getId() == id) return e;
+        }
+        return null;
+    }
+
+    public List<Event> getAllEvents() { return Collections.unmodifiableList(events); }
+
+    public void updateEvent(Event event, String name, LocalDate date, String location, String type) {
+        event.setName(name);
+        event.setDate(date);
+        event.setLocation(location);
+        event.setType(type);
+        notifyObservers("EVENT_UPDATED", "Event #" + event.getId() + " is now '" + name + "' on " + date
+                + " at " + location + " (" + type + ")");
+    }
+
+    public boolean deleteEvent(int id) {
+        Event event = findEvent(id);
+        if (event == null) return false;
+        events.remove(event);
+        notifyObservers("EVENT_DELETED", "Event #" + id + " '" + event.getName() + "' cancelled ("
+                + event.getRegistrations().size() + " registration(s) dropped)");
+        return true;
+    }
+
+    public Registration registerAttendee(Event event, String attendeeName, String contact) {
+        Registration r = new Registration(nextRegistrationId++, event, attendeeName, contact, LocalDate.now());
+        event.addRegistration(r);
+        notifyObservers("EVENT_REGISTRATION", attendeeName + " registered for event #" + event.getId()
+                + " '" + event.getName() + "'");
+        return r;
+    }
+
+    public boolean isAlreadyRegistered(Event event, String contact) {
+        for (Registration r : event.getRegistrations()) {
+            if (r.getContact().equalsIgnoreCase(contact)) return true;
+        }
+        return false;
+    }
+
+    public void markAttendance(Registration registration, boolean attended) {
+        registration.setAttended(attended);
+        notifyObservers("ATTENDANCE_MARKED", registration.getAttendeeName() + " marked "
+                + (attended ? "PRESENT" : "ABSENT") + " at event #" + registration.getEvent().getId());
+    }
+
+    // ---------- Persistence support (used by JsonDatabase; does NOT notify observers) ----------
+    public void clearAll() {
+        events.clear();
+        nextEventId = 1;
+        nextRegistrationId = 1;
+    }
+
+    public void restoreEvent(Event event) {
+        events.add(event);
+        nextEventId = Math.max(nextEventId, event.getId() + 1);
+    }
+
+    public void restoreRegistration(Event event, Registration registration) {
+        event.addRegistration(registration);
+        nextRegistrationId = Math.max(nextRegistrationId, registration.getId() + 1);
+    }
+
+    public Map<String, Integer> getNextIds() {
+        Map<String, Integer> ids = new LinkedHashMap<>();
+        ids.put("event", nextEventId);
+        ids.put("registration", nextRegistrationId);
+        return ids;
+    }
+
+    public void restoreNextIds(Map<String, Integer> ids) {
+        if (ids.containsKey("event")) nextEventId = Math.max(nextEventId, ids.get("event"));
+        if (ids.containsKey("registration")) nextRegistrationId = Math.max(nextRegistrationId, ids.get("registration"));
+    }
+
+    // ---------- Subject ----------
+    @Override
+    public void registerObserver(Observer observer) {
+        if (observer != null && !observers.contains(observer)) observers.add(observer);
+    }
+
+    @Override
+    public void removeObserver(Observer observer) { observers.remove(observer); }
+
+    @Override
+    public void notifyObservers(String eventType, String message) {
+        for (Observer o : new ArrayList<>(observers)) {
+            o.update(eventType, message);
+        }
+    }
+}
