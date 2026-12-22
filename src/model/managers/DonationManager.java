@@ -3,24 +3,27 @@ package model.managers;
 import model.Donation;
 import model.Donor;
 import model.Receipt;
+import patterns.iterator.DonationIterator;
 import patterns.observer.Observer;
 import patterns.observer.Subject;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** MODEL - in-memory store for donors, donations and generated receipts. OBSERVER Subject. */
-public class DonationManager implements Subject {
+public class DonationManager implements Subject, Iterable<Donation> {
     private final List<Donor> donors = new ArrayList<>();
     private final List<Donation> donations = new ArrayList<>();
     private final Map<Integer, Receipt> receipts = new LinkedHashMap<>();
     private final List<Observer> observers = new ArrayList<>();
     private int nextDonorId = 1;
     private int nextDonationId = 1;
+    private List<String[]> heldNotifications; // null = notify at once
 
     // ---------- Donor CRUD ----------
     public Donor addDonor(String name, String email, String phone, String address) {
@@ -68,6 +71,18 @@ public class DonationManager implements Subject {
 
     public List<Donation> getAllDonations() { return Collections.unmodifiableList(donations); }
 
+    // ---------- ITERATOR pattern: DonationManager is the Aggregate ----------
+    /** Iterator over all donations (works on a snapshot). */
+    @Override
+    public Iterator<Donation> iterator() {
+        return new DonationIterator(donations);
+    }
+
+    /** Iterator over the donations of one donor. */
+    public Iterator<Donation> iteratorForDonor(int donorId) {
+        return new DonationIterator(getDonationsByDonor(donorId));
+    }
+
     public List<Donation> getDonationsByDonor(int donorId) {
         List<Donation> result = new ArrayList<>();
         for (Donation d : donations) {
@@ -93,6 +108,15 @@ public class DonationManager implements Subject {
         return true;
     }
 
+    /** Puts a deleted donation back in its original place (the list is in ID order). */
+    public void reinstateDonation(Donation donation) {
+        int position = 0;
+        while (position < donations.size() && donations.get(position).getId() < donation.getId()) position++;
+        donations.add(position, donation);
+        notifyObservers("DONATION_RESTORED", String.format("Donation #%d ($%,.2f from %s) restored",
+                donation.getId(), donation.getAmount(), donation.getDonor().getName()));
+    }
+
     public double getTotalAmount() {
         double total = 0;
         for (Donation d : donations) total += d.getAmount();
@@ -107,6 +131,8 @@ public class DonationManager implements Subject {
 
     // ---------- Receipts ----------
     public void storeReceipt(int donationId, Receipt receipt) { receipts.put(donationId, receipt); }
+
+    public void removeReceipt(int donationId) { receipts.remove(donationId); }
 
     public Receipt getReceipt(int donationId) { return receipts.get(donationId); }
 
@@ -155,8 +181,23 @@ public class DonationManager implements Subject {
 
     @Override
     public void notifyObservers(String eventType, String message) {
+        if (heldNotifications != null) {
+            heldNotifications.add(new String[]{eventType, message});
+            return;
+        }
         for (Observer o : new ArrayList<>(observers)) {
             o.update(eventType, message);
         }
+    }
+
+    /** Keeps notifications waiting until releaseNotifications() (used by DonationFacade while it saves). */
+    public void holdNotifications() { heldNotifications = new ArrayList<>(); }
+
+    /** @param send true sends the waiting notifications, false throws them away */
+    public void releaseNotifications(boolean send) {
+        List<String[]> waiting = heldNotifications;
+        heldNotifications = null;
+        if (!send || waiting == null) return;
+        for (String[] n : waiting) notifyObservers(n[0], n[1]);
     }
 }

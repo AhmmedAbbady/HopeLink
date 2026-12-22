@@ -5,13 +5,17 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
+import patterns.adapter.LineInput;
+import patterns.adapter.ScannerInputAdapter;
+
 /**
  * VIEW helper - the single java.util.Scanner shared by all console views, plus
  * input-format validation (numbers, dates, emails, phones) and common output formatting.
  * Contains no business rules; controllers make every decision.
  */
 public final class ConsoleIO {
-    private static final Scanner SCANNER = new Scanner(System.in);
+    /** ADAPTER client: ConsoleIO reads through the LineInput target, never from Scanner directly. */
+    private static LineInput input;
     private static final String EMAIL_REGEX = "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$";
     private static final String PHONE_REGEX = "^\\+?[0-9][0-9 -]{6,14}$";
     public static final String LINE = "--------------------------------------------------------------------------------";
@@ -19,14 +23,51 @@ public final class ConsoleIO {
     private ConsoleIO() { }
 
     // ---------------- input ----------------
+    /** Main gives ConsoleIO its input source (a ScannerInputAdapter) before any menu opens. */
+    public static synchronized void setInput(LineInput newInput) {
+        if (newInput == null) throw new IllegalArgumentException("Input source is required");
+        input = newInput;
+    }
+
+    private static synchronized LineInput input() {
+        if (input == null) input = new ScannerInputAdapter(new Scanner(System.in)); // fallback, e.g. in tests
+        return input;
+    }
+
     public static String readLine(String prompt) {
         System.out.print(prompt);
-        if (!SCANNER.hasNextLine()) {
+        String line = input().readLine();
+        if (line == null) {
             System.out.println();
             System.out.println("[Input stream closed] Exiting HopeLink.");
             System.exit(0);
         }
-        return SCANNER.nextLine().trim();
+        return line.trim();
+    }
+
+    /**
+     * Reads a password. In a real terminal the typing is hidden (System.console()).
+     * When input comes from a file or the HopeLink window, it is read as a normal line.
+     */
+    public static String readPassword(String prompt) {
+        java.io.Console console = System.console();
+        if (console != null && input instanceof ScannerInputAdapter) {
+            char[] chars = console.readPassword(prompt);
+            if (chars == null) {
+                System.out.println();
+                System.out.println("[Input stream closed] Exiting HopeLink.");
+                System.exit(0);
+            }
+            return new String(chars);
+        }
+        System.out.print(prompt);
+        String line = input().readLine();
+        if (line == null) {
+            System.out.println();
+            System.out.println("[Input stream closed] Exiting HopeLink.");
+            System.exit(0);
+        }
+        return line;
     }
 
     public static int readInt(String prompt, int min, int max) {

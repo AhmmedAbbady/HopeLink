@@ -85,7 +85,7 @@ public class GuiMain {
         // quick-input buttons (menu numbers, y/n, blank Enter)
         JPanel quick = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
         quick.add(new JLabel("Quick:"));
-        for (int i = 0; i <= 10; i++) {
+        for (int i = 0; i <= 12; i++) {
             addQuickButton(quick, String.valueOf(i), String.valueOf(i));
         }
         addQuickButton(quick, "y", "y");

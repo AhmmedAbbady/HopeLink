@@ -157,6 +157,36 @@ public class VolunteerManager {
         if (ids.containsKey("assignment")) nextAssignmentId = Math.max(nextAssignmentId, ids.get("assignment"));
     }
 
+    /**
+     * Volunteer certificate: built from the volunteer's name, total hours and today's date.
+     * It is made when needed and is not stored.
+     */
+    public String generateCertificate(int volunteerId) {
+        Volunteer v = findVolunteer(volunteerId);
+        if (v == null) throw new IllegalArgumentException("Volunteer #" + volunteerId + " not found.");
+        double hours = getTotalHours(volunteerId);
+        if (hours <= 0) {
+            throw new IllegalStateException(v.getName() + " has no recorded hours yet, so no certificate can be issued.");
+        }
+        int tasks = 0;
+        for (VolunteerAssignment a : assignments) {
+            if (a.getVolunteer().getId() == volunteerId) tasks++;
+        }
+        String line = "==============================================================";
+        return line + "\n"
+                + "              CERTIFICATE OF VOLUNTEER SERVICE\n"
+                + "                 HopeLink Non-Profit Organization\n"
+                + line + "\n"
+                + "  This certifies that\n\n"
+                + "      " + v.getName() + "\n\n"
+                + String.format("  volunteered %.1f hour(s) on %d task(s) with HopeLink.%n", hours, tasks)
+                + "  Skills: " + v.getSkills() + "\n\n"
+                + "  Thank you for your time and dedication.\n\n"
+                + "  Certificate No. VC-" + String.format("%04d", v.getId()) + "-" + LocalDate.now().toString().replace("-", "") + "\n"
+                + "  Issued on " + LocalDate.now() + "  |  HopeLink Volunteer Coordinator\n"
+                + line;
+    }
+
     public double getTotalHours(int volunteerId) {
         double total = 0;
         for (VolunteerAssignment a : assignments) {

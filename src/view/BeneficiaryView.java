@@ -1,6 +1,7 @@
 package view;
 
 import model.Beneficiary;
+import model.ImpactAssessment;
 import model.ResourceDistribution;
 
 import java.time.LocalDate;
@@ -19,8 +20,11 @@ public class BeneficiaryView {
         System.out.println(" 5. Record resource distribution");
         System.out.println(" 6. View distributions (with totals per resource)");
         System.out.println(" 7. Delete distribution record");
+        System.out.println(" 8. Record program impact assessment (score 1-5)");
+        System.out.println(" 9. Program impact report");
+        System.out.println("10. Delete impact assessment");
         System.out.println(" 0. Back to main menu");
-        return ConsoleIO.readInt("Choose an option: ", 0, 7);
+        return ConsoleIO.readInt("Choose an option: ", 0, 10);
     }
 
     /** @return {name, email, phone, needs} - email may be "" */
@@ -66,6 +70,31 @@ public class BeneficiaryView {
                 System.out.println(String.format("    %-24s %d", e.getKey(), e.getValue()));
             }
         }
+    }
+
+    public String promptProgram() { return ConsoleIO.readNonEmpty("Program name (e.g. Food Support, Literacy Classes): "); }
+
+    public int promptScore() {
+        System.out.println("Impact score: 1 = poor, 2 = weak, 3 = fair, 4 = good, 5 = excellent");
+        return ConsoleIO.readInt("Score (1-5): ", 1, 5);
+    }
+
+    public String promptComment() { return ConsoleIO.readLine("Comment (optional): "); }
+
+    public LocalDate promptAssessmentDate() { return ConsoleIO.readDate("Assessment date"); }
+
+    public void displayAssessments(List<ImpactAssessment> list) {
+        ConsoleIO.printList("Impact Assessments", String.format("%-4s %-20s %-22s %-5s %-10s  %s",
+                "ID", "Beneficiary", "Program", "Score", "Date", "Comment"), list);
+    }
+
+    public void displayImpactReport(List<String> programLines) {
+        ConsoleIO.header("Program Impact Report");
+        if (programLines.isEmpty()) {
+            System.out.println("  (no assessments yet)");
+            return;
+        }
+        for (String line : programLines) System.out.println("  " + line);
     }
 
     public boolean confirm(String question) { return ConsoleIO.confirm(question); }

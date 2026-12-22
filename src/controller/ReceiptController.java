@@ -1,55 +1,49 @@
 package controller;
 
-import model.BasicReceipt;
 import model.Donation;
 import model.Notification;
-import model.OrganizationHeaderDecorator;
 import model.Receipt;
-import model.TaxDeductionDecorator;
-import model.ThankYouMessageDecorator;
 import model.managers.DonationManager;
+import patterns.facade.DonationFacade;
 import patterns.factory.NotificationFactory;
-import database.JsonDatabase;
-import patterns.singleton.SystemLogger;
 import view.ReceiptView;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** CONTROLLER - builds decorated receipts (Decorator pattern) and emails them (Factory pattern). */
-public class ReceiptController {
+/** CONTROLLER - generates decorated receipts through DonationFacade and emails them (Factory pattern). */
+public class ReceiptController extends AbstractMenuController {
     private final DonationManager manager;
+    private final DonationFacade facade;
     private final ReceiptView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
 
-    public ReceiptController(DonationManager manager, ReceiptView view) {
+    public ReceiptController(DonationManager manager, DonationFacade facade, ReceiptView view) {
         this.manager = manager;
+        this.facade = facade;
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("RECEIPT", "Opened Receipts menu");
-        boolean back = false;
-        while (!back) {
-            switch (view.showMenu()) {
-                case 1: generateReceipt(); break;
-                case 2: listReceipts(); break;
-                case 3: viewReceipt(); break;
-                case 4: sendReceiptEmail(); break;
-                default: back = true; break;
-            }
-            if (!back) saveData();
-        }
+        return true;
     }
 
-    /** Wraps a BasicReceipt with the selected decorators. */
-    private Receipt buildReceipt(Donation donation, boolean tax, boolean thanks, boolean header) {
-        Receipt receipt = new BasicReceipt(donation);
-        if (tax) receipt = new TaxDeductionDecorator(receipt, donation.getAmount());
-        if (thanks) receipt = new ThankYouMessageDecorator(receipt, donation.getDonor().getName());
-        if (header) receipt = new OrganizationHeaderDecorator(receipt);
-        return receipt;
+    @Override
+    protected int showMenu() { return view.showMenu(); }
+
+    /** Generating a receipt is saved by DonationFacade; the other options only read. */
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: generateReceipt(); break;
+            case 2: listReceipts(); break;
+            case 3: viewReceipt(); break;
+            case 4: sendReceiptEmail(); break;
+            default: break;
+        }
+        return false;
     }
 
     private Donation selectDonation() {
@@ -71,7 +65,7 @@ public class ReceiptController {
         boolean thanks = false;
         boolean header = false;
         while (true) {
-            double preview = buildReceipt(donation, tax, thanks, header).getCost();
+            double preview = facade.previewReceipt(donation.getId(), tax, thanks, header).getCost();
             int choice = view.showDecoratorMenu(donation.getId(), tax, thanks, header, preview);
             if (choice == 1) tax = !tax;
             else if (choice == 2) thanks = !thanks;
@@ -83,8 +77,13 @@ public class ReceiptController {
             }
         }
 
-        Receipt receipt = buildReceipt(donation, tax, thanks, header);
-        manager.storeReceipt(donation.getId(), receipt);
+        Receipt receipt;
+        try {
+            receipt = facade.generateReceipt(donation.getId(), tax, thanks, header);
+        } catch (IllegalStateException e) {
+            view.showError(e.getMessage());
+            return;
+        }
         view.displayReceipt(receipt.getDescription(), receipt.getCost());
 
         List<String> applied = new ArrayList<>();
@@ -145,13 +144,5 @@ public class ReceiptController {
         view.displayNotification(email.send());
         logger.log("RECEIPT", "Receipt for donation #" + donationId + " emailed to " + donation.getDonor().getEmail());
         view.showSuccess("Receipt emailed to " + donation.getDonor().getEmail() + ".");
-    }
-
-    /** Persists every change through the JsonDatabase singleton. */
-    private void saveData() {
-        JsonDatabase db = JsonDatabase.getInstance();
-        if (!db.save()) {
-            view.showError("Could not save to database: " + db.getLastError());
-        }
     }
 }

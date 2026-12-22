@@ -4,6 +4,7 @@ import model.Donation;
 import model.Donor;
 
 import java.time.LocalDate;
+import java.util.Iterator;
 import java.util.List;
 
 /** VIEW - console screens for donors and donations. */
@@ -21,8 +22,9 @@ public class DonationView {
         System.out.println(" 7. Edit donation");
         System.out.println(" 8. Delete donation");
         System.out.println(" 9. Donor giving history");
+        System.out.println("10. Undo last donation action (Command)");
         System.out.println(" 0. Back to main menu");
-        return ConsoleIO.readInt("Choose an option: ", 0, 9);
+        return ConsoleIO.readInt("Choose an option: ", 0, 10);
     }
 
     /** @return {name, email, phone, address} */
@@ -54,10 +56,21 @@ public class DonationView {
                 String.format("%-4s %-20s %-26s %-14s %s", "ID", "Name", "Email", "Phone", "Address"), donors);
     }
 
-    public void displayDonations(List<Donation> donations) {
-        ConsoleIO.printList("Donations",
-                String.format("%-4s %-8s %-20s %11s  %-10s  %s", "ID", "Type", "Donor", "Amount", "Date", "Details"),
-                donations);
+    /** ITERATOR client: reads the donations only through hasNext() and next(). */
+    public void displayDonations(Iterator<Donation> it) {
+        ConsoleIO.header("Donations");
+        if (!it.hasNext()) {
+            System.out.println("  (no records)");
+            return;
+        }
+        System.out.println(String.format("%-4s %-8s %-20s %11s  %-10s  %s",
+                "ID", "Type", "Donor", "Amount", "Date", "Details"));
+        int count = 0;
+        while (it.hasNext()) {
+            System.out.println(it.next());
+            count++;
+        }
+        System.out.println("  " + count + " record(s)");
     }
 
     /** @return 1 = Online, 2 = Check, 3 = In-kind */
@@ -96,10 +109,10 @@ public class DonationView {
                 + " (type cannot change; press Enter to keep current value)");
     }
 
-    public void displayDonorHistory(Donor donor, List<Donation> donations, double total) {
+    public void displayDonorHistory(Donor donor, Iterator<Donation> donations, int count, double total) {
         displayDonations(donations);
         System.out.println(String.format("  Donor: %s | Donations: %d | Total given: $%,.2f",
-                donor.getName(), donations.size(), total));
+                donor.getName(), count, total));
     }
 
     public boolean confirm(String question) { return ConsoleIO.confirm(question); }

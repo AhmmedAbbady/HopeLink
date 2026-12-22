@@ -16,6 +16,6 @@ public class SMSNotification extends Notification {
         if (text.length() > MAX_LENGTH) {
             text = text.substring(0, MAX_LENGTH - 3) + "...";
         }
-        return "[SMS] To: " + getRecipient() + " | " + text + " (" + text.length() + "/" + MAX_LENGTH + " chars)";
+        return "[SMS (simulated)] To: " + getRecipient() + " | " + text + " (" + text.length() + "/" + MAX_LENGTH + " chars)";
     }
 }

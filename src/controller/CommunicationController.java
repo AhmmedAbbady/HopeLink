@@ -4,7 +4,6 @@ import model.Person;
 import model.managers.BeneficiaryManager;
 import model.managers.DonationManager;
 import model.managers.VolunteerManager;
-import patterns.singleton.SystemLogger;
 import patterns.strategy.CommunicationContext;
 import patterns.strategy.CommunicationStrategy;
 import patterns.strategy.EmailStrategy;
@@ -16,13 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** CONTROLLER - Communication menu. Selects a STRATEGY at runtime and sends through CommunicationContext. */
-public class CommunicationController {
+public class CommunicationController extends AbstractMenuController {
     private final CommunicationContext context;
     private final DonationManager donationManager;
     private final VolunteerManager volunteerManager;
     private final BeneficiaryManager beneficiaryManager;
     private final CommunicationView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
 
     public CommunicationController(CommunicationContext context, DonationManager donationManager,
                                    VolunteerManager volunteerManager, BeneficiaryManager beneficiaryManager,
@@ -34,20 +32,30 @@ public class CommunicationController {
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("COMMUNICATION", "Opened Communication menu");
-        boolean back = false;
-        while (!back) {
-            String current = context.hasStrategy() ? context.getStrategy().getChannelName() : "none";
-            switch (view.showMenu(current)) {
-                case 1: selectStrategy(); break;
-                case 2: sendToRecipient(); break;
-                case 3: broadcast(); break;
-                case 4: view.displayHistory(context.getHistory());
-                        logger.log("COMMUNICATION", "Viewed message history"); break;
-                default: back = true; break;
-            }
+        return true;
+    }
+
+    @Override
+    protected int showMenu() {
+        String current = context.hasStrategy() ? context.getStrategy().getChannelName() : "none";
+        return view.showMenu(current);
+    }
+
+    /** Messages are simulated and the history is not saved, so nothing here needs a save. */
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: selectStrategy(); break;
+            case 2: sendToRecipient(); break;
+            case 3: broadcast(); break;
+            case 4: view.displayHistory(context.getHistory());
+                    logger.log("COMMUNICATION", "Viewed message history"); break;
+            default: break;
         }
+        return false;
     }
 
     private void selectStrategy() {

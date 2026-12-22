@@ -1,42 +1,50 @@
 package controller;
 
 import model.Beneficiary;
+import model.ImpactAssessment;
 import model.ResourceDistribution;
 import model.managers.BeneficiaryManager;
-import database.JsonDatabase;
-import patterns.singleton.SystemLogger;
 import view.BeneficiaryView;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /** CONTROLLER - Beneficiaries menu: CRUD and resource distribution records. */
-public class BeneficiaryController {
+public class BeneficiaryController extends AbstractMenuController {
     private final BeneficiaryManager manager;
     private final BeneficiaryView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
 
     public BeneficiaryController(BeneficiaryManager manager, BeneficiaryView view) {
         this.manager = manager;
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("BENEFICIARY", "Opened Beneficiaries menu");
-        boolean back = false;
-        while (!back) {
-            switch (view.showMenu()) {
-                case 1: addBeneficiary(); break;
-                case 2: view.displayBeneficiaries(manager.getAllBeneficiaries());
-                        logger.log("BENEFICIARY", "Viewed beneficiary list"); break;
-                case 3: editBeneficiary(); break;
-                case 4: deleteBeneficiary(); break;
-                case 5: recordDistribution(); break;
-                case 6: view.displayDistributions(manager.getAllDistributions(), manager.getTotalsByResource());
-                        logger.log("BENEFICIARY", "Viewed distributions"); break;
-                case 7: deleteDistribution(); break;
-                default: back = true; break;
-            }
-            if (!back) saveData();
+        return true;
+    }
+
+    @Override
+    protected int showMenu() { return view.showMenu(); }
+
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: addBeneficiary(); return true;
+            case 2: view.displayBeneficiaries(manager.getAllBeneficiaries());
+                    logger.log("BENEFICIARY", "Viewed beneficiary list"); return false;
+            case 3: editBeneficiary(); return true;
+            case 4: deleteBeneficiary(); return true;
+            case 5: recordDistribution(); return true;
+            case 6: view.displayDistributions(manager.getAllDistributions(), manager.getTotalsByResource());
+                    logger.log("BENEFICIARY", "Viewed distributions"); return false;
+            case 7: deleteDistribution(); return true;
+            case 8: return recordAssessment();
+            case 9: impactReport(); return false;
+            case 10: return deleteAssessment();
+            default: return false;
         }
     }
 
@@ -76,6 +84,12 @@ public class BeneficiaryController {
                     + " distribution record(s). Delete those records first to keep the audit trail.");
             return;
         }
+        int assessed = manager.getAssessmentsFor(b.getId()).size();
+        if (assessed > 0) {
+            view.showError(b.getName() + " has " + assessed
+                    + " impact assessment(s). Delete those first to keep the program results correct.");
+            return;
+        }
         if (view.confirm("Delete beneficiary " + b.getName() + "?")) {
             manager.deleteBeneficiary(b.getId());
             logger.log("BENEFICIARY", "Beneficiary deleted: #" + b.getId() + " " + b.getName());
@@ -97,6 +111,55 @@ public class BeneficiaryController {
         view.showSuccess("Distribution #" + d.getId() + " recorded.");
     }
 
+    // ---------------- Program impact assessment ----------------
+    private boolean recordAssessment() {
+        Beneficiary b = selectBeneficiary("Beneficiary ID being assessed: ");
+        if (b == null) return false;
+        String program = view.promptProgram();
+        int score = view.promptScore();
+        String comment = view.promptComment();
+        LocalDate date = view.promptAssessmentDate();
+        try {
+            ImpactAssessment a = manager.recordAssessment(b, program, score, comment, date);
+            logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + ": " + a.getProgramName()
+                    + " scored " + score + "/5 for " + b.getName());
+            view.showSuccess("Assessment #" + a.getId() + " recorded.");
+            return true;
+        } catch (IllegalArgumentException e) {
+            view.showError(e.getMessage());
+            return false;
+        }
+    }
+
+    private void impactReport() {
+        view.displayAssessments(manager.getAllAssessments());
+        List<String> lines = new ArrayList<>();
+        for (String program : manager.getProgramNames()) lines.add(manager.getProgramImpact(program));
+        view.displayImpactReport(lines);
+        logger.log("BENEFICIARY", "Viewed program impact report (" + lines.size() + " program(s))");
+    }
+
+    private boolean deleteAssessment() {
+        if (manager.getAllAssessments().isEmpty()) {
+            view.showError("No impact assessments yet.");
+            return false;
+        }
+        view.displayAssessments(manager.getAllAssessments());
+        ImpactAssessment a = manager.findAssessment(view.promptId("Assessment ID to delete: "));
+        if (a == null) {
+            view.showError("Assessment not found.");
+            return false;
+        }
+        if (!view.confirm("Delete assessment #" + a.getId() + "?")) {
+            view.showInfo("Delete cancelled.");
+            return false;
+        }
+        manager.deleteAssessment(a.getId());
+        logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + " deleted");
+        view.showSuccess("Assessment deleted.");
+        return true;
+    }
+
     private void deleteDistribution() {
         if (manager.getAllDistributions().isEmpty()) {
             view.showError("No distribution records yet.");
@@ -115,11 +178,5 @@ public class BeneficiaryController {
         }
     }
 
-    /** Persists every change through the JsonDatabase singleton. */
-    private void saveData() {
-        JsonDatabase db = JsonDatabase.getInstance();
-        if (!db.save()) {
-            view.showError("Could not save to database: " + db.getLastError());
-        }
-    }
+
 }

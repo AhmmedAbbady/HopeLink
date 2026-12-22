@@ -6,12 +6,17 @@ import model.CheckDonation;
 import model.Donation;
 import model.Donor;
 import model.Event;
+import model.ImpactAssessment;
 import model.InKindDonation;
 import model.OnlineDonation;
 import model.OrganizationHeaderDecorator;
 import model.Receipt;
 import model.ReceiptDecorator;
 import model.Registration;
+import model.Role;
+import model.UserAccount;
+import model.ActiveState;
+import model.ScheduledState;
 import model.ResourceDistribution;
 import model.TaxDeductionDecorator;
 import model.ThankYouMessageDecorator;
@@ -22,6 +27,7 @@ import model.managers.BeneficiaryManager;
 import model.managers.DonationManager;
 import model.managers.EventManager;
 import model.managers.VolunteerManager;
+import model.managers.UserManager;
 import patterns.factory.DonationFactory;
 import patterns.singleton.SystemLogger;
 
@@ -56,7 +62,8 @@ public final class JsonDatabase {
     public enum LoadResult { LOADED, NO_FILE, CORRUPT }
 
     private static JsonDatabase instance;
-    private static final int FORMAT_VERSION = 1;
+    /** 1 = Phase 1 file. 2 = Phase 2 file (adds event state, ticket codes, assessments and user accounts). */
+    private static final int FORMAT_VERSION = 2;
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final Path file;
@@ -66,11 +73,14 @@ public final class JsonDatabase {
     private VolunteerManager volunteerManager;
     private EventManager eventManager;
     private BeneficiaryManager beneficiaryManager;
+    private UserManager userManager;
 
     private String lastSaved = "never";
     private String lastError = "";
     private int saveCount = 0;
     private final List<String> loadWarnings = new ArrayList<>();
+    private int loadedFormatVersion = 0; // 0 = nothing loaded
+    private boolean upgraded = false; // true when an older file was loaded and new fields were filled in
 
     private JsonDatabase() {
         this.file = Paths.get(System.getProperty("hopelink.db", "hopelink_data.json")).toAbsolutePath();
@@ -84,21 +94,33 @@ public final class JsonDatabase {
     }
 
     /** Called once from Main before load()/save(). */
-    public synchronized void attach(DonationManager dm, VolunteerManager vm, EventManager em, BeneficiaryManager bm) {
+    public synchronized void attach(DonationManager dm, VolunteerManager vm, EventManager em, BeneficiaryManager bm,
+                                    UserManager users) {
         this.donationManager = dm;
         this.volunteerManager = vm;
         this.eventManager = em;
         this.beneficiaryManager = bm;
-    }
+        this.userManager = users;
+}
 
     public Path getFile() { return file; }
+
+    /** True if the last load filled in fields an older (Phase 1) file did not have; the caller should save. */
+    public synchronized boolean wasUpgraded() { return upgraded; }
+
+    /**
+     * True only if the last load() read a valid Phase 1 file (formatVersion 1, so it never had accounts).
+     * A Phase 2 file always has at least one admin, so a Phase 2 file without accounts is not trusted.
+     */
+    public synchronized boolean loadedLegacyFile() { return loadedFormatVersion == 1; }
 
     public synchronized String getLastError() { return lastError; }
 
     public synchronized List<String> getLoadWarnings() { return new ArrayList<>(loadWarnings); }
 
     private void requireAttached() {
-        if (donationManager == null || volunteerManager == null || eventManager == null || beneficiaryManager == null) {
+        if (donationManager == null || volunteerManager == null || eventManager == null || beneficiaryManager == null
+                || userManager == null) {
             throw new IllegalStateException("JsonDatabase.attach(...) must be called first");
         }
     }
@@ -140,6 +162,7 @@ public final class JsonDatabase {
         nextIds.putAll(eventManager.getNextIds());
         nextIds.putAll(volunteerManager.getNextIds());
         nextIds.putAll(beneficiaryManager.getNextIds());
+        nextIds.putAll(userManager.getNextIds());
         root.put("nextIds", nextIds);
 
         // ----- donors -----
@@ -214,6 +237,7 @@ public final class JsonDatabase {
             m.put("date", ev.getDate().toString());
             m.put("location", ev.getLocation());
             m.put("type", ev.getType());
+            m.put("state", ev.getStateName());
             List<Object> regs = new ArrayList<>();
             for (Registration r : ev.getRegistrations()) {
                 Map<String, Object> rm = new LinkedHashMap<>();
@@ -221,6 +245,7 @@ public final class JsonDatabase {
                 rm.put("attendeeName", r.getAttendeeName());
                 rm.put("contact", r.getContact());
                 rm.put("registeredOn", r.getRegisteredOn().toString());
+                rm.put("ticketCode", r.getTicketCode());
                 rm.put("attended", r.isAttended());
                 regs.add(rm);
             }
@@ -291,6 +316,32 @@ public final class JsonDatabase {
         }
         root.put("distributions", distributions);
 
+        List<Object> assessments = new ArrayList<>();
+        for (ImpactAssessment a : beneficiaryManager.getAllAssessments()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", a.getId());
+            m.put("beneficiaryId", a.getBeneficiary().getId());
+            m.put("programName", a.getProgramName());
+            m.put("score", a.getScore());
+            m.put("comment", a.getComment());
+            m.put("date", a.getDate().toString());
+            assessments.add(m);
+        }
+        root.put("assessments", assessments);
+
+        // ----- user accounts (password hashes only, never passwords) -----
+        List<Object> users = new ArrayList<>();
+        for (UserAccount u : userManager.listAccounts()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", u.getId());
+            m.put("username", u.getUsername());
+            m.put("passwordHash", u.getPasswordHash());
+            m.put("role", u.getRole().name());
+            m.put("active", u.isActive());
+            users.add(m);
+        }
+        root.put("users", users);
+
         return root;
     }
 
@@ -303,6 +354,8 @@ public final class JsonDatabase {
     public synchronized LoadResult load() {
         requireAttached();
         loadWarnings.clear();
+        upgraded = false;
+        loadedFormatVersion = 0;
         if (!Files.exists(file)) {
             return LoadResult.NO_FILE;
         }
@@ -338,6 +391,7 @@ public final class JsonDatabase {
         volunteerManager.clearAll();
         eventManager.clearAll();
         beneficiaryManager.clearAll();
+        userManager.clearAll();
     }
 
     private void restoreAll(Map<String, Object> root) {
@@ -394,10 +448,21 @@ public final class JsonDatabase {
             Event ev = new Event(i(m, "id"), s(m, "name"), date(m, "date"), s(m, "location"), s(m, "type"));
             eventManager.restoreEvent(ev);
             for (Map<String, Object> rm : list(m, "registrations")) {
-                Registration r = new Registration(i(rm, "id"), ev, s(rm, "attendeeName"), s(rm, "contact"),
-                        date(rm, "registeredOn"));
-                r.setAttended(b(rm, "attended"));
+                int regId = i(rm, "id");
+                String ticket = s(rm, "ticketCode");
+                if (ticket.isEmpty()) {             // Phase 1 file: give the old registration a ticket
+                    ticket = Registration.newTicketCode(ev.getId(), regId);
+                    upgraded = true;
+                }
+                Registration r = new Registration(regId, ev, s(rm, "attendeeName"), s(rm, "contact"),
+                        date(rm, "registeredOn"), ticket, b(rm, "attended"));
                 eventManager.restoreRegistration(ev, r);
+            }
+            if (m.containsKey("state")) {
+                ev.restoreState(s(m, "state"));
+            } else {                                // Phase 1 file: no state saved yet
+                ev.restoreState(ev.getAttendedCount() > 0 ? ActiveState.NAME : ScheduledState.NAME);
+                upgraded = true;
             }
         }
 
@@ -441,6 +506,34 @@ public final class JsonDatabase {
                     i(m, "quantity"), date(m, "date")));
         }
 
+        // ----- impact assessments (a Phase 1 file has none) -----
+        for (Map<String, Object> m : list(root, "assessments")) {
+            int id = i(m, "id");
+            Beneficiary b = beneficiaryManager.findBeneficiary(i(m, "beneficiaryId"));
+            if (b == null) {
+                loadWarnings.add("Assessment #" + id + " skipped - beneficiary not found");
+                continue;
+            }
+            beneficiaryManager.restoreAssessment(new ImpactAssessment(id, b, s(m, "programName"),
+                    i(m, "score"), s(m, "comment"), date(m, "date")));
+        }
+
+        // ----- user accounts (a Phase 1 file has none) -----
+        loadedFormatVersion = root.get("formatVersion") instanceof Number
+                ? ((Number) root.get("formatVersion")).intValue() : 1;
+        for (Map<String, Object> m : list(root, "users")) {
+            Role role;
+            try {
+                role = Role.valueOf(s(m, "role"));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("User #" + i(m, "id") + " has an unknown role '" + s(m, "role") + "'");
+            }
+            String hash = s(m, "passwordHash");
+            if (hash.isEmpty()) throw new IllegalArgumentException("User #" + i(m, "id") + " has no password hash");
+            userManager.restoreAccount(new UserAccount(i(m, "id"), s(m, "username"), hash, role,
+                    !m.containsKey("active") || b(m, "active")));
+        }
+
         // ----- ID counters last, so deleted IDs are never reused -----
         Object ids = root.get("nextIds");
         if (ids instanceof Map) {
@@ -452,6 +545,7 @@ public final class JsonDatabase {
             eventManager.restoreNextIds(counters);
             volunteerManager.restoreNextIds(counters);
             beneficiaryManager.restoreNextIds(counters);
+            userManager.restoreNextIds(counters);
         }
     }
 
@@ -486,7 +580,9 @@ public final class JsonDatabase {
                 + volunteerManager.getAllTasks().size() + " tasks, "
                 + volunteerManager.getAllAssignments().size() + " assignments, "
                 + beneficiaryManager.getAllBeneficiaries().size() + " beneficiaries, "
-                + beneficiaryManager.getAllDistributions().size() + " distributions";
+                + beneficiaryManager.getAllDistributions().size() + " distributions, "
+                + beneficiaryManager.getAllAssessments().size() + " assessments, "
+                + userManager.listAccounts().size() + " user accounts";
     }
 
     // =================================================================== JSON helpers

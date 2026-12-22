@@ -16,7 +16,7 @@ public class EmailNotification extends Notification {
 
     @Override
     public String send() {
-        return "[EMAIL] To: " + getRecipient() + " | Subject: " + subject + "\n"
+        return "[EMAIL (simulated)] To: " + getRecipient() + " | Subject: " + subject + "\n"
                 + "        " + getMessage().replace("\n", "\n        ");
     }
 }

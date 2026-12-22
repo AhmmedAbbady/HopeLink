@@ -1,11 +1,16 @@
 package controller;
 
+import model.ActiveState;
+import model.CompletedState;
 import model.Event;
+import model.ScheduledState;
 import model.Registration;
 import model.managers.EventManager;
 import model.managers.VolunteerManager;
-import database.JsonDatabase;
-import patterns.singleton.SystemLogger;
+import patterns.strategy.CommunicationContext;
+import patterns.strategy.CommunicationStrategy;
+import patterns.strategy.EmailStrategy;
+import patterns.strategy.SMSStrategy;
 import view.EventView;
 
 import java.time.LocalDate;
@@ -14,11 +19,11 @@ import java.time.LocalDate;
  * CONTROLLER - Events menu. EventManager is an OBSERVER Subject, so every create / update /
  * delete / registration / attendance change triggers LoggerObserver and EmailNotifierObserver output.
  */
-public class EventController {
+public class EventController extends AbstractMenuController {
     private final EventManager manager;
     private final VolunteerManager volunteerManager;
     private final EventView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
+    private final CommunicationContext reminders = new CommunicationContext(); // its own Strategy context
 
     public EventController(EventManager manager, VolunteerManager volunteerManager, EventView view) {
         this.manager = manager;
@@ -26,24 +31,33 @@ public class EventController {
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("EVENT", "Opened Events menu");
-        boolean back = false;
-        while (!back) {
-            switch (view.showMenu()) {
-                case 1: createEvent(); break;
-                case 2: view.displayEvents(manager.getAllEvents());
-                        logger.log("EVENT", "Viewed event list"); break;
-                case 3: updateEvent(); break;
-                case 4: deleteEvent(); break;
-                case 5: registerAttendee(); break;
-                case 6: viewRegistrations(); break;
-                case 7: markAttendance(); break;
-                case 8: view.displayAttendanceReport(manager.getAllEvents());
-                        logger.log("EVENT", "Viewed attendance report"); break;
-                default: back = true; break;
-            }
-            if (!back) saveData();
+        return true;
+    }
+
+    @Override
+    protected int showMenu() { return view.showMenu(); }
+
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: createEvent(); return true;
+            case 2: view.displayEvents(manager.getAllEvents());
+                    logger.log("EVENT", "Viewed event list"); return false;
+            case 3: updateEvent(); return true;
+            case 4: deleteEvent(); return true;
+            case 5: registerAttendee(); return true;
+            case 6: viewRegistrations(); return false;
+            case 7: markAttendance(); return true;
+            case 8: view.displayAttendanceReport(manager.getAllEvents());
+                    logger.log("EVENT", "Viewed attendance report"); return false;
+            case 9: return startEvent();
+            case 10: return completeEvent();
+            case 11: return checkInByTicket();
+            case 12: sendReminders(); return false;
+            default: return false;
         }
     }
 
@@ -98,14 +112,24 @@ public class EventController {
     private void registerAttendee() {
         Event e = selectEvent("Event ID to register for: ");
         if (e == null) return;
+        if (!ScheduledState.NAME.equals(e.getStateName())) {   // ask early so the user does not type for nothing
+            view.showError("Registration is open only while the event is SCHEDULED (it is " + e.getStateName() + ").");
+            return;
+        }
         String[] f = view.promptAttendee();
         if (manager.isAlreadyRegistered(e, f[1])) {
             view.showError("Someone with contact '" + f[1] + "' is already registered for this event.");
             return;
         }
-        Registration r = manager.registerAttendee(e, f[0], f[1]); // observers fire here
-        logger.log("EVENT", "Registration #" + r.getId() + " for event #" + e.getId());
-        view.showSuccess("Registration #" + r.getId() + " created.");
+        try {
+            Registration r = manager.registerAttendee(e, f[0], f[1]); // State check, then observers fire
+            logger.log("EVENT", "Registration #" + r.getId() + " for event #" + e.getId()
+                    + " ticket " + r.getTicketCode());
+            view.showSuccess("Registration #" + r.getId() + " created.");
+            view.displayTicket(r);
+        } catch (IllegalStateException ex) {
+            view.showError(ex.getMessage());
+        }
     }
 
     private void viewRegistrations() {
@@ -122,6 +146,11 @@ public class EventController {
             view.showError("No one is registered for this event yet.");
             return;
         }
+        if (!ActiveState.NAME.equals(e.getStateName())) {
+            view.showError("Attendance can be marked only while the event is ACTIVE (it is " + e.getStateName() + ")."
+                    + (ScheduledState.NAME.equals(e.getStateName()) ? " Use option 9 to start it." : ""));
+            return;
+        }
         view.displayRegistrations(e);
         Registration r = e.findRegistration(view.promptId("Registration ID: "));
         if (r == null) {
@@ -129,16 +158,97 @@ public class EventController {
             return;
         }
         boolean attended = view.promptAttended();
-        manager.markAttendance(r, attended); // observers fire here
-        logger.log("EVENT", "Attendance updated for registration #" + r.getId());
-        view.showSuccess(r.getAttendeeName() + " marked " + (attended ? "present" : "absent") + ".");
-    }
-
-    /** Persists every change through the JsonDatabase singleton. */
-    private void saveData() {
-        JsonDatabase db = JsonDatabase.getInstance();
-        if (!db.save()) {
-            view.showError("Could not save to database: " + db.getLastError());
+        try {
+            manager.markAttendance(r, attended); // State check, then observers fire
+            logger.log("EVENT", "Attendance updated for registration #" + r.getId());
+            view.showSuccess(r.getAttendeeName() + " marked " + (attended ? "present" : "absent") + ".");
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            view.showError(ex.getMessage());
         }
     }
+
+    // ---------------- STATE pattern: lifecycle ----------------
+    private boolean startEvent() {
+        Event e = selectEvent("Event ID to start: ");
+        if (e == null) return false;
+        try {
+            manager.startEvent(e.getId());
+            logger.log("STATE", "Event #" + e.getId() + " SCHEDULED -> ACTIVE");
+            view.showSuccess("Event #" + e.getId() + " is now ACTIVE. Registration is closed; check-in is open.");
+            return true;
+        } catch (IllegalStateException ex) {
+            logger.log("STATE", "Start refused for event #" + e.getId() + ": " + ex.getMessage());
+            view.showError(ex.getMessage());
+            return false;
+        }
+    }
+
+    private boolean completeEvent() {
+        Event e = selectEvent("Event ID to complete: ");
+        if (e == null) return false;
+        if (!view.confirm("Complete event #" + e.getId() + "? Attendance cannot be changed after this.")) {
+            view.showInfo("Cancelled.");
+            return false;
+        }
+        try {
+            manager.completeEvent(e.getId());
+            logger.log("STATE", "Event #" + e.getId() + " ACTIVE -> COMPLETED");
+            view.showSuccess("Event #" + e.getId() + " is now COMPLETED.");
+            return true;
+        } catch (IllegalStateException ex) {
+            logger.log("STATE", "Complete refused for event #" + e.getId() + ": " + ex.getMessage());
+            view.showError(ex.getMessage());
+            return false;
+        }
+    }
+
+    // ---------------- Ticketing ----------------
+    private boolean checkInByTicket() {
+        String code = view.promptTicketCode();
+        try {
+            Registration r = manager.markAttendanceByTicket(code); // State check inside
+            logger.log("EVENT", "Ticket " + r.getTicketCode() + " checked in for event #" + r.getEvent().getId());
+            view.showSuccess("Checked in: " + r.getAttendeeName() + " for '" + r.getEvent().getName() + "'.");
+            return true;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            view.showError(ex.getMessage());
+            return false;
+        }
+    }
+
+    // ---------------- Reminders (STRATEGY chosen per attendee) ----------------
+    private void sendReminders() {
+        Event e = selectEvent("Event ID to send reminders for: ");
+        if (e == null) return;
+        if (CompletedState.NAME.equals(e.getStateName())) {
+            view.showError("Event #" + e.getId() + " is already completed; reminders are not needed.");
+            return;
+        }
+        if (manager.getRegistrations(e.getId()).isEmpty()) {
+            view.showError("No one is registered for this event yet.");
+            return;
+        }
+        CommunicationStrategy email = new EmailStrategy();
+        CommunicationStrategy sms = new SMSStrategy();
+        int sent = 0;
+        int skipped = 0;
+        for (Registration r : manager.getRegistrations(e.getId())) {
+            String contact = r.getContact();
+            if (email.isValidRecipient(contact)) reminders.setStrategy(email);
+            else if (sms.isValidRecipient(contact)) reminders.setStrategy(sms);
+            else {
+                skipped++;
+                continue;
+            }
+            String message = "Reminder: " + e.getName() + " on " + e.getDate() + " at " + e.getLocation()
+                    + ". Your ticket code: " + r.getTicketCode();
+            view.displayReminder(reminders.send(contact, message));
+            sent++;
+        }
+        logger.log("EVENT", "Reminders for event #" + e.getId() + ": " + sent + " sent, " + skipped + " skipped");
+        view.showSuccess(sent + " reminder(s) sent (simulated)"
+                + (skipped > 0 ? ", " + skipped + " skipped (contact is not a valid email or phone)." : "."));
+    }
+
+
 }

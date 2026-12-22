@@ -12,7 +12,7 @@ public class SocialMediaNotification extends Notification {
 
     @Override
     public String send() {
-        return "[SOCIAL] Posted on HopeLink page, mentioning " + getRecipient() + ": \""
+        return "[SOCIAL (simulated)] Posted on HopeLink page, mentioning " + getRecipient() + ": \""
                 + getMessage().replace("\n", " ") + "\" " + HASHTAGS;
     }
 }

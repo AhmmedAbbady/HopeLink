@@ -4,42 +4,64 @@ import model.Donation;
 import model.Donor;
 import model.managers.DonationManager;
 import patterns.factory.DonationFactory;
-import database.JsonDatabase;
-import patterns.singleton.SystemLogger;
+import patterns.command.Command;
+import patterns.command.CommandInvoker;
+import patterns.command.DeleteDonationCommand;
+import patterns.command.RecordDonationCommand;
+import patterns.command.UpdateDonationCommand;
+import patterns.facade.DonationFacade;
 import view.DonationView;
 
 import java.time.LocalDate;
-import java.util.List;
 
-/** CONTROLLER - mediates the Donations menu between DonationView and DonationManager. */
-public class DonationController {
+/**
+ * CONTROLLER - mediates the Donations menu. COMMAND pattern Client: donation changes are created
+ * here as commands and run by the CommandInvoker, which makes the last one undoable.
+ */
+public class DonationController extends AbstractMenuController {
     private final DonationManager manager;
+    private final DonationFacade facade;
+    private final CommandInvoker invoker;
     private final DonationView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
 
-    public DonationController(DonationManager manager, DonationView view) {
+    public DonationController(DonationManager manager, DonationFacade facade, CommandInvoker invoker,
+                              DonationView view) {
         this.manager = manager;
+        this.facade = facade;
+        this.invoker = invoker;
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("DONATION", "Opened Donations menu");
-        boolean back = false;
-        while (!back) {
-            switch (view.showMenu()) {
-                case 1: addDonor(); break;
-                case 2: listDonors(); break;
-                case 3: editDonor(); break;
-                case 4: deleteDonor(); break;
-                case 5: recordDonation(); break;
-                case 6: listDonations(); break;
-                case 7: editDonation(); break;
-                case 8: deleteDonation(); break;
-                case 9: donorHistory(); break;
-                default: back = true; break;
-            }
-            if (!back) saveData();
+        return true;
+    }
+
+    @Override
+    protected int showMenu() { return view.showMenu(); }
+
+    /** Donor actions return true so afterAction() saves. Donation actions return false: the facade already saved. */
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: addDonor(); return true;
+            case 2: listDonors(); return false;
+            case 3: editDonor(); return true;
+            case 4: deleteDonor(); return true;
+            case 5: recordDonation(); return false;
+            case 6: listDonations(); return false;
+            case 7: editDonation(); return false;
+            case 8: deleteDonation(); return false;
+            case 9: donorHistory(); return false;
+            case 10: undoLast(); return false;
+            default: return false;
         }
+    }
+
+    @Override
+    protected void onClose() {
+        invoker.clearHistory(); // undo works only inside this menu
     }
 
     // ---------------- Donor CRUD ----------------
@@ -71,6 +93,7 @@ public class DonationController {
         if (donor == null) return;
         String[] f = view.promptEditDonor(donor);
         manager.updateDonor(donor, f[0], f[1], f[2], f[3]);
+        facade.refreshReceiptsOfDonor(donor.getId()); // the thank-you message contains the name
         logger.log("DONATION", "Donor updated: #" + donor.getId() + " " + donor.getName());
         view.showSuccess("Donor #" + donor.getId() + " updated.");
     }
@@ -86,7 +109,7 @@ public class DonationController {
         }
         if (view.confirm("Delete donor #" + donor.getId() + " " + donor.getName() + "?")) {
             manager.deleteDonor(donor.getId());
-            logger.log("DONATION", "Donor deleted: #" + donor.getId() + " " + donor.getName());
+                logger.log("DONATION", "Donor deleted: #" + donor.getId() + " " + donor.getName());
             view.showSuccess("Donor deleted.");
         } else {
             view.showInfo("Delete cancelled.");
@@ -125,22 +148,50 @@ public class DonationController {
         LocalDate date = view.promptDate("Donation date");
         String[] details = view.promptDonationDetails(label1, label2);
 
+        RecordDonationCommand command = new RecordDonationCommand(facade, type, donor.getId(),
+                amount, date, details[0], details[1]);
+        if (!runCommand(command)) return;
+        Donation donation = command.getResult();
+        logger.log("DONATION", "Donation recorded: #" + donation.getId() + " " + donation.getType()
+                + String.format(" $%,.2f", amount) + " from " + donor.getName());
+        view.showSuccess(donation.getClass().getSimpleName() + " #" + donation.getId() + " recorded.");
+    }
+
+    /** Runs a command through the invoker. Returns false (after showing why) if it failed. */
+    private boolean runCommand(Command command) {
         try {
-            Donation donation = DonationFactory.createDonation(type, manager.reserveDonationId(),
-                    donor, amount, date, details[0], details[1]);
-            logger.log("FACTORY", "DonationFactory created " + donation.getClass().getSimpleName()
-                    + " #" + donation.getId());
-            manager.addDonation(donation); // notifies observers
-            logger.log("DONATION", "Donation recorded: #" + donation.getId() + " " + donation.getType()
-                    + String.format(" $%,.2f", amount) + " from " + donor.getName());
-            view.showSuccess(donation.getClass().getSimpleName() + " #" + donation.getId() + " recorded.");
-        } catch (IllegalArgumentException e) {
-            view.showError("Could not record donation: " + e.getMessage());
+            invoker.setCommand(command);
+            invoker.execute();
+            return true;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            logger.log("COMMAND", "Failed: " + command + " - " + e.getMessage());
+            view.showError(e.getMessage());
+            return false;
+        }
+    }
+
+    private void undoLast() {
+        String action = invoker.describeLast();
+        if (action == null) {
+            view.showInfo("Nothing to undo. Only the last donation action in this menu can be undone.");
+            return;
+        }
+        if (!view.confirm("Undo \"" + action + "\"?")) {
+            view.showInfo("Undo cancelled.");
+            return;
+        }
+        try {
+            invoker.undo();
+            logger.log("COMMAND", "Undone: " + action);
+            view.showSuccess("Undone: " + action + ".");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            logger.log("COMMAND", "Undo refused: " + action + " - " + e.getMessage());
+            view.showError(e.getMessage());
         }
     }
 
     private void listDonations() {
-        view.displayDonations(manager.getAllDonations());
+        view.displayDonations(manager.iterator());
         if (!manager.getAllDonations().isEmpty()) {
             view.showInfo(String.format("Total raised: $%,.2f", manager.getTotalAmount()));
         }
@@ -152,7 +203,7 @@ public class DonationController {
             view.showError("No donations recorded yet.");
             return null;
         }
-        view.displayDonations(manager.getAllDonations());
+        view.displayDonations(manager.iterator());
         Donation donation = manager.findDonation(view.promptId(prompt));
         if (donation == null) view.showError("Donation not found.");
         return donation;
@@ -164,7 +215,7 @@ public class DonationController {
         view.showEditDonationHeader(donation);
         double amount = view.promptAmountOrKeep(donation.getAmount());
         LocalDate date = view.promptDateOrKeep(donation.getDate());
-        manager.updateDonation(donation, amount, date); // notifies observers
+        if (!runCommand(new UpdateDonationCommand(facade, donation.getId(), amount, date))) return;
         logger.log("DONATION", "Donation updated: #" + donation.getId());
         view.showSuccess("Donation #" + donation.getId() + " updated.");
     }
@@ -173,7 +224,7 @@ public class DonationController {
         Donation donation = selectDonation("Donation ID to delete: ");
         if (donation == null) return;
         if (view.confirm("Delete donation #" + donation.getId() + " (and its receipt, if any)?")) {
-            manager.deleteDonation(donation.getId()); // notifies observers
+            if (!runCommand(new DeleteDonationCommand(facade, donation.getId()))) return;
             logger.log("DONATION", "Donation deleted: #" + donation.getId());
             view.showSuccess("Donation deleted.");
         } else {
@@ -184,16 +235,10 @@ public class DonationController {
     private void donorHistory() {
         Donor donor = selectDonor("Donor ID: ");
         if (donor == null) return;
-        List<Donation> list = manager.getDonationsByDonor(donor.getId());
-        view.displayDonorHistory(donor, list, manager.getTotalForDonor(donor.getId()));
+        view.displayDonorHistory(donor, manager.iteratorForDonor(donor.getId()),
+                manager.getDonationsByDonor(donor.getId()).size(), manager.getTotalForDonor(donor.getId()));
         logger.log("DONATION", "Viewed giving history of donor #" + donor.getId());
     }
 
-    /** Persists every change through the JsonDatabase singleton. */
-    private void saveData() {
-        JsonDatabase db = JsonDatabase.getInstance();
-        if (!db.save()) {
-            view.showError("Could not save to database: " + db.getLastError());
-        }
-    }
+
 }

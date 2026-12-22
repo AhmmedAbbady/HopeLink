@@ -24,8 +24,9 @@ public class VolunteerView {
         System.out.println("  8. View assignments & total hours");
         System.out.println("  9. Update assignment hours");
         System.out.println(" 10. Remove assignment");
+        System.out.println(" 11. Generate volunteer certificate");
         System.out.println("  0. Back to main menu");
-        return ConsoleIO.readInt("Choose an option: ", 0, 10);
+        return ConsoleIO.readInt("Choose an option: ", 0, 11);
     }
 
     /** @return {name, email, phone, skills, availability} */
@@ -94,6 +95,11 @@ public class VolunteerView {
 
     public void displayHoursSummary(String volunteerName, double hours) {
         System.out.println(String.format("  Total hours - %-20s : %6.1f h", volunteerName, hours));
+    }
+
+    public void displayCertificate(String text) {
+        System.out.println();
+        for (String line : text.split("\n")) System.out.println("  " + line);
     }
 
     public boolean confirm(String question) { return ConsoleIO.confirm(question); }

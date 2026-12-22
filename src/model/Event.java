@@ -5,12 +5,19 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * An event. STATE pattern - Context: it keeps its current EventState and passes the
+ * lifecycle actions (register, mark attendance, start, complete) to that state.
+ * The ~ (package-private) methods below can be called only by the state classes,
+ * because they are in the same package (model).
+ */
 public class Event {
     private final int id;
     private String name;
     private LocalDate date;
     private String location;
     private String type;
+    private EventState state = new ScheduledState();
     private final List<Registration> registrations = new ArrayList<>();
 
     public Event(int id, String name, LocalDate date, String location, String type) {
@@ -30,10 +37,42 @@ public class Event {
     public void setLocation(String location) { this.location = location; }
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
+    public String getStateName() { return state.name(); }
 
     public List<Registration> getRegistrations() { return Collections.unmodifiableList(registrations); }
 
-    public void addRegistration(Registration r) { registrations.add(r); }
+    // ---------- actions passed to the current state ----------
+    public void addRegistration(Registration registration) { state.register(this, registration); }
+
+    public void markAttendance(int registrationId, boolean attended) {
+        state.markAttendance(this, registrationId, attended);
+    }
+
+    public void start() { state.start(this); }
+
+    public void complete() { state.complete(this); }
+
+    // ---------- called only by the state classes ----------
+    void changeState(EventState newState) { this.state = newState; }
+
+    void addRegistrationInternal(Registration registration) { registrations.add(registration); }
+
+    void markAttendanceInternal(int registrationId, boolean attended) {
+        Registration r = findRegistration(registrationId);
+        if (r == null) throw new IllegalArgumentException("Registration #" + registrationId + " is not for this event.");
+        r.setAttended(attended);
+    }
+
+    // ---------- persistence support (JsonDatabase only) ----------
+    /** Adds a saved registration without a state check. Used only while loading the file. */
+    public void restoreRegistration(Registration registration) { registrations.add(registration); }
+
+    /** Rebuilds the saved state by its name. Unknown names fall back to SCHEDULED. */
+    public void restoreState(String stateName) {
+        if (ActiveState.NAME.equals(stateName)) state = new ActiveState();
+        else if (CompletedState.NAME.equals(stateName)) state = new CompletedState();
+        else state = new ScheduledState();
+    }
 
     public Registration findRegistration(int registrationId) {
         for (Registration r : registrations) {
@@ -52,7 +91,7 @@ public class Event {
 
     @Override
     public String toString() {
-        return String.format("#%-3d %-26s %-10s  %-20s %-18s regs:%-3d attended:%d",
-                id, name, date, location, type, registrations.size(), getAttendedCount());
+        return String.format("#%-3d %-26s %-10s  %-20s %-18s %-9s regs:%-3d attended:%d",
+                id, name, date, location, type, state.name(), registrations.size(), getAttendedCount());
     }
 }

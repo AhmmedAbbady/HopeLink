@@ -22,8 +22,12 @@ public class EventView {
         System.out.println(" 6. View registrations for an event");
         System.out.println(" 7. Mark attendance");
         System.out.println(" 8. Attendance report");
+        System.out.println(" 9. Start event            (State: SCHEDULED -> ACTIVE)");
+        System.out.println("10. Complete event         (State: ACTIVE -> COMPLETED)");
+        System.out.println("11. Check in by ticket code");
+        System.out.println("12. Send reminders to attendees (Email or SMS by contact)");
         System.out.println(" 0. Back to main menu");
-        return ConsoleIO.readInt("Choose an option: ", 0, 8);
+        return ConsoleIO.readInt("Choose an option: ", 0, 12);
     }
 
     public String promptName() { return ConsoleIO.readNonEmpty("Event name : "); }
@@ -61,18 +65,34 @@ public class EventView {
         return new String[]{name, contact};
     }
 
+    public String promptTicketCode() { return ConsoleIO.readNonEmpty("Ticket code (e.g. HL-1-1-ABCD): "); }
+
+    public void displayTicket(Registration r) {
+        System.out.println("  +--------------------------------------------------+");
+        System.out.println(String.format("  | HOPELINK EVENT TICKET  %-25s |", r.getTicketCode()));
+        System.out.println(String.format("  | Event   : %-38s |", cut(r.getEvent().getName(), 38)));
+        System.out.println(String.format("  | Date    : %-38s |", r.getEvent().getDate() + " at " + cut(r.getEvent().getLocation(), 24)));
+        System.out.println(String.format("  | Attendee: %-38s |", cut(r.getAttendeeName(), 38)));
+        System.out.println("  +--------------------------------------------------+");
+    }
+
+    public void displayReminder(String output) { System.out.println("  " + output.replace("\n", "\n  ")); }
+
+    private static String cut(String s, int max) { return s.length() <= max ? s : s.substring(0, max - 3) + "..."; }
+
     public boolean promptAttended() { return ConsoleIO.confirm("Mark as attended (y) or absent (n)?"); }
 
     public int promptId(String prompt) { return ConsoleIO.readId(prompt); }
 
     public void displayEvents(List<Event> events) {
-        ConsoleIO.printList("Events", String.format("%-4s %-26s %-10s  %-20s %-18s %s",
-                "ID", "Name", "Date", "Location", "Type", "Stats"), events);
+        ConsoleIO.printList("Events", String.format("%-4s %-26s %-10s  %-20s %-18s %-9s %s",
+                "ID", "Name", "Date", "Location", "Type", "State", "Stats"), events);
     }
 
     public void displayRegistrations(Event e) {
         ConsoleIO.printList("Registrations for #" + e.getId() + " " + e.getName(),
-                String.format("%-4s %-22s %-26s %s", "ID", "Attendee", "Contact", "Status"), e.getRegistrations());
+                String.format("%-4s %-22s %-26s %-16s %s", "ID", "Attendee", "Contact", "Ticket", "Status"),
+                e.getRegistrations());
     }
 
     public void displayAttendanceReport(List<Event> events) {

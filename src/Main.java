@@ -1,3 +1,5 @@
+import controller.AdminController;
+import controller.AuthController;
 import controller.BeneficiaryController;
 import controller.CommunicationController;
 import controller.DonationController;
@@ -14,13 +16,23 @@ import model.managers.BeneficiaryManager;
 import model.managers.DonationManager;
 import model.managers.EventManager;
 import model.managers.VolunteerManager;
+import model.managers.UserManager;
+import model.Session;
+import patterns.command.CommandInvoker;
+import patterns.facade.DonationFacade;
 import patterns.factory.DonationFactory;
 import patterns.observer.EmailNotifierObserver;
+import patterns.proxy.AdminProxy;
+import patterns.proxy.UserAdminService;
 import patterns.observer.LoggerObserver;
 import patterns.observer.Observer;
 import patterns.singleton.SystemLogger;
 import patterns.strategy.CommunicationContext;
+import patterns.adapter.ScannerInputAdapter;
+import view.AdminView;
 import view.BeneficiaryView;
+import view.LoginView;
+import view.ConsoleIO;
 import view.CommunicationView;
 import view.DonationView;
 import view.EventView;
@@ -30,15 +42,19 @@ import view.ReceiptView;
 import view.VolunteerView;
 
 import java.time.LocalDate;
+import java.util.Scanner;
 
 /**
- * HopeLink - Non-Profit Organization Management System (Phase 1, console).
+ * HopeLink - Non-Profit Organization Management System (Phase 2, console).
  * Entry point: wires Model, View and Controller objects together and runs the main menu loop.
  */
 public class Main {
 
     public static void main(String[] args) {
         SystemLogger logger = SystemLogger.getInstance();
+
+        // ----- ADAPTER: ConsoleIO reads lines through LineInput; the adapter wraps java.util.Scanner -----
+        ConsoleIO.setInput(new ScannerInputAdapter(new Scanner(System.in)));
 
         // ----- Model -----
         DonationManager donationManager = new DonationManager();
@@ -48,26 +64,41 @@ public class Main {
         CommunicationContext communicationContext = new CommunicationContext();
 
         // ----- JSON database (Singleton): load saved data, or seed sample data on first run -----
+        UserManager userManager = new UserManager();
+        Session session = new Session();
         JsonDatabase database = JsonDatabase.getInstance();
-        database.attach(donationManager, volunteerManager, eventManager, beneficiaryManager);
+        database.attach(donationManager, volunteerManager, eventManager, beneficiaryManager, userManager);
+        MainMenuView mainMenu = new MainMenuView();
         String dataStatus;
         JsonDatabase.LoadResult result = database.load();
+        if (result == JsonDatabase.LoadResult.CORRUPT) {
+            // Never continue after a failed load: no sample data is saved over it and nobody can
+            // become admin. The broken file was kept as a .corrupt backup by load().
+            mainMenu.showWelcome("[!] The data file could not be read. " + database.getLoadWarnings().get(0)
+                    + "\nHopeLink stopped without saving anything. To recover, rename the backup file back to "
+                    + database.getFile().getFileName() + ".\nIf you run HopeLink again without a data file, "
+                    + "it starts as a new installation with sample data.");
+            logger.log("SYSTEM", "Stopped after a failed data load");
+            mainMenu.showGoodbye();
+            return;
+        }
+        boolean firstAdminAllowed;
         if (result == JsonDatabase.LoadResult.LOADED) {
             dataStatus = "Data loaded from " + database.getFile();
+            if (database.wasUpgraded()) {
+                dataStatus += "\n[i] Phase 1 data found: events got a state and registrations got ticket codes.";
+            }
             for (String warning : database.getLoadWarnings()) {
                 dataStatus += "\n[!] " + warning;
             }
-        } else {
+            firstAdminAllowed = database.loadedLegacyFile(); // a Phase 2 file must already have accounts
+        } else { // NO_FILE: a new installation
             seedSampleData(donationManager, volunteerManager, eventManager, beneficiaryManager);
             logger.log("SYSTEM", "Sample data loaded");
-            boolean saved = database.save();
-            dataStatus = (result == JsonDatabase.LoadResult.CORRUPT
-                    ? "[!] Saved data could not be read. " + database.getLoadWarnings().get(0) + "\n"
-                    : "First run - ")
-                    + "sample data loaded"
-                    + (saved ? " and saved to " + database.getFile()
-                             : ". [!] Could not create the data file: " + database.getLastError());
+            dataStatus = "First run - sample data loaded. It is saved after the admin account is created.";
+            firstAdminAllowed = true;
         }
+        userManager.setFirstAdminSetupAllowed(firstAdminAllowed);
 
         // ----- Observer wiring (after seeding so sample data stays quiet) -----
         Observer loggerObserver = new LoggerObserver();
@@ -79,8 +110,12 @@ public class Main {
         logger.log("SYSTEM", "Observers registered on EventManager and DonationManager");
 
         // ----- Controllers (each gets its View + Model) -----
-        DonationController donationController = new DonationController(donationManager, new DonationView());
-        ReceiptController receiptController = new ReceiptController(donationManager, new ReceiptView());
+        DonationFacade donationFacade = new DonationFacade(donationManager, database); // Facade
+        CommandInvoker commandInvoker = new CommandInvoker();                          // Command: Invoker
+        DonationController donationController =
+                new DonationController(donationManager, donationFacade, commandInvoker, new DonationView());
+        ReceiptController receiptController =
+                new ReceiptController(donationManager, donationFacade, new ReceiptView());
         VolunteerController volunteerController =
                 new VolunteerController(volunteerManager, eventManager, new VolunteerView());
         EventController eventController = new EventController(eventManager, volunteerManager, new EventView());
@@ -89,25 +124,41 @@ public class Main {
         CommunicationController communicationController = new CommunicationController(communicationContext,
                 donationManager, volunteerManager, beneficiaryManager, new CommunicationView());
         LogController logController = new LogController(new LogView());
+        UserAdminService adminService = new AdminProxy(userManager, session);           // Proxy
+        AdminController adminController = new AdminController(adminService, session, new AdminView());
+        AuthController authController = new AuthController(userManager, session, new LoginView());
 
-        MainMenuView mainMenu = new MainMenuView();
         mainMenu.showWelcome(dataStatus);
         logger.log("SYSTEM", "HopeLink started");
 
-        boolean running = true;
-        while (running) {
-            switch (mainMenu.showMenu(logger.getCount())) {
-                case 1: donationController.run(); break;
-                case 2: receiptController.run(); break;
-                case 3: volunteerController.run(); break;
-                case 4: eventController.run(); break;
-                case 5: beneficiaryController.run(); break;
-                case 6: communicationController.run(); break;
-                case 7: logController.run(); break;
-                default: running = false; break;
+        boolean exit = false;
+        while (!exit) {
+            if (!authController.login()) break;      // no account possible, or 3 wrong logins
+            if (!database.save()) {                  // saves a new admin and any Phase 1 upgrade at once
+                mainMenu.showSaveError(database.getLastError());
             }
+            boolean logout = false;
+            while (!logout && !exit) {
+                switch (mainMenu.showMenu(logger.getCount(), session.getCurrentUser())) {
+                    case 1: donationController.run(); break;
+                    case 2: receiptController.run(); break;
+                    case 3: volunteerController.run(); break;
+                    case 4: eventController.run(); break;
+                    case 5: beneficiaryController.run(); break;
+                    case 6: communicationController.run(); break;
+                    case 7: logController.run(); break;
+                    case 8: adminController.run(); break;
+                    case 9: logout = true; break;
+                    default: exit = true; break;
+                }
+                if (!session.isLoggedIn()) logout = true; // e.g. the account was disabled meanwhile
+            }
+            commandInvoker.clearHistory();
+            authController.logout();
         }
-        database.save();
+        if (userManager.hasAccounts() && !database.save()) {
+            mainMenu.showSaveError(database.getLastError());
+        }
         logger.log("SYSTEM", "HopeLink shut down");
         mainMenu.showGoodbye();
     }

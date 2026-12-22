@@ -12,7 +12,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** MODEL - in-memory store for events and registrations. OBSERVER Subject. */
+/**
+ * MODEL - in-memory store for events and registrations. OBSERVER Subject.
+ * Registration, attendance, start and complete go through the event's STATE,
+ * which throws IllegalStateException when the action is not allowed.
+ */
 public class EventManager implements Subject {
     private final List<Event> events = new ArrayList<>();
     private final List<Observer> observers = new ArrayList<>();
@@ -54,11 +58,15 @@ public class EventManager implements Subject {
         return true;
     }
 
+    /** Registers an attendee and gives them a ticket code. Allowed only while the event is SCHEDULED. */
     public Registration registerAttendee(Event event, String attendeeName, String contact) {
-        Registration r = new Registration(nextRegistrationId++, event, attendeeName, contact, LocalDate.now());
-        event.addRegistration(r);
+        int id = nextRegistrationId;
+        Registration r = new Registration(id, event, attendeeName, contact, LocalDate.now(),
+                Registration.newTicketCode(event.getId(), id));
+        event.addRegistration(r);   // the state may refuse; then no ID is used
+        nextRegistrationId++;
         notifyObservers("EVENT_REGISTRATION", attendeeName + " registered for event #" + event.getId()
-                + " '" + event.getName() + "'");
+                + " '" + event.getName() + "' (ticket " + r.getTicketCode() + ")");
         return r;
     }
 
@@ -69,10 +77,55 @@ public class EventManager implements Subject {
         return false;
     }
 
+    public List<Registration> getRegistrations(int eventId) {
+        Event event = findEvent(eventId);
+        return event == null ? Collections.<Registration>emptyList() : event.getRegistrations();
+    }
+
+    /** Marks attendance. Allowed only while the event is ACTIVE. */
     public void markAttendance(Registration registration, boolean attended) {
-        registration.setAttended(attended);
+        registration.getEvent().markAttendance(registration.getId(), attended);
         notifyObservers("ATTENDANCE_MARKED", registration.getAttendeeName() + " marked "
                 + (attended ? "PRESENT" : "ABSENT") + " at event #" + registration.getEvent().getId());
+    }
+
+    /** Check-in at the door: finds the ticket and marks the holder present (event must be ACTIVE). */
+    public Registration markAttendanceByTicket(String ticketCode) {
+        Registration r = findByTicket(ticketCode);
+        if (r == null) throw new IllegalArgumentException("No registration has ticket code '" + ticketCode + "'.");
+        if (r.isAttended()) throw new IllegalStateException(r.getAttendeeName() + " has already checked in.");
+        markAttendance(r, true);
+        return r;
+    }
+
+    public Registration findByTicket(String ticketCode) {
+        if (ticketCode == null) return null;
+        String code = ticketCode.trim();
+        for (Event e : events) {
+            for (Registration r : e.getRegistrations()) {
+                if (r.getTicketCode().equalsIgnoreCase(code)) return r;
+            }
+        }
+        return null;
+    }
+
+    public void startEvent(int id) {
+        Event event = requireEvent(id);
+        event.start();
+        notifyObservers("EVENT_STARTED", "Event #" + id + " '" + event.getName() + "' is now ACTIVE");
+    }
+
+    public void completeEvent(int id) {
+        Event event = requireEvent(id);
+        event.complete();
+        notifyObservers("EVENT_COMPLETED", "Event #" + id + " '" + event.getName() + "' completed - "
+                + event.getAttendedCount() + " of " + event.getRegistrations().size() + " attended");
+    }
+
+    private Event requireEvent(int id) {
+        Event event = findEvent(id);
+        if (event == null) throw new IllegalArgumentException("Event #" + id + " not found.");
+        return event;
     }
 
     // ---------- Persistence support (used by JsonDatabase; does NOT notify observers) ----------
@@ -88,7 +141,7 @@ public class EventManager implements Subject {
     }
 
     public void restoreRegistration(Event event, Registration registration) {
-        event.addRegistration(registration);
+        event.restoreRegistration(registration);
         nextRegistrationId = Math.max(nextRegistrationId, registration.getId() + 1);
     }
 

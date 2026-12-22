@@ -6,18 +6,15 @@ import model.VolunteerAssignment;
 import model.VolunteerTask;
 import model.managers.EventManager;
 import model.managers.VolunteerManager;
-import database.JsonDatabase;
-import patterns.singleton.SystemLogger;
 import view.VolunteerView;
 
 import java.time.LocalDate;
 
 /** CONTROLLER - Volunteers menu: CRUD, tasks and hour-tracked assignments. */
-public class VolunteerController {
+public class VolunteerController extends AbstractMenuController {
     private final VolunteerManager manager;
     private final EventManager eventManager;
     private final VolunteerView view;
-    private final SystemLogger logger = SystemLogger.getInstance();
 
     public VolunteerController(VolunteerManager manager, EventManager eventManager, VolunteerView view) {
         this.manager = manager;
@@ -25,26 +22,32 @@ public class VolunteerController {
         this.view = view;
     }
 
-    public void run() {
+    @Override
+    protected boolean onOpen() {
         logger.log("VOLUNTEER", "Opened Volunteers menu");
-        boolean back = false;
-        while (!back) {
-            switch (view.showMenu()) {
-                case 1: addVolunteer(); break;
-                case 2: view.displayVolunteers(manager.getAllVolunteers());
-                        logger.log("VOLUNTEER", "Viewed volunteer list"); break;
-                case 3: editVolunteer(); break;
-                case 4: deleteVolunteer(); break;
-                case 5: createTask(); break;
-                case 6: view.displayTasks(manager.getAllTasks());
-                        logger.log("VOLUNTEER", "Viewed task list"); break;
-                case 7: assignVolunteer(); break;
-                case 8: viewAssignments(); break;
-                case 9: updateHours(); break;
-                case 10: removeAssignment(); break;
-                default: back = true; break;
-            }
-            if (!back) saveData();
+        return true;
+    }
+
+    @Override
+    protected int showMenu() { return view.showMenu(); }
+
+    @Override
+    protected boolean handleChoice(int choice) {
+        switch (choice) {
+            case 1: addVolunteer(); return true;
+            case 2: view.displayVolunteers(manager.getAllVolunteers());
+                    logger.log("VOLUNTEER", "Viewed volunteer list"); return false;
+            case 3: editVolunteer(); return true;
+            case 4: deleteVolunteer(); return true;
+            case 5: createTask(); return true;
+            case 6: view.displayTasks(manager.getAllTasks());
+                    logger.log("VOLUNTEER", "Viewed task list"); return false;
+            case 7: assignVolunteer(); return true;
+            case 8: viewAssignments(); return false;
+            case 9: updateHours(); return true;
+            case 10: removeAssignment(); return true;
+            case 11: issueCertificate(); return false;
+            default: return false;
         }
     }
 
@@ -159,6 +162,18 @@ public class VolunteerController {
         view.showSuccess("Hours updated.");
     }
 
+    private void issueCertificate() {
+        Volunteer v = selectVolunteer("Volunteer ID for the certificate: ");
+        if (v == null) return;
+        try {
+            view.displayCertificate(manager.generateCertificate(v.getId()));
+            logger.log("VOLUNTEER", "Certificate generated for volunteer #" + v.getId() + " ("
+                    + manager.getTotalHours(v.getId()) + " h)");
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            view.showError(e.getMessage());
+        }
+    }
+
     private void removeAssignment() {
         VolunteerAssignment a = selectAssignment("Assignment ID to remove: ");
         if (a == null) return;
@@ -169,11 +184,5 @@ public class VolunteerController {
         }
     }
 
-    /** Persists every change through the JsonDatabase singleton. */
-    private void saveData() {
-        JsonDatabase db = JsonDatabase.getInstance();
-        if (!db.save()) {
-            view.showError("Could not save to database: " + db.getLastError());
-        }
-    }
+
 }
