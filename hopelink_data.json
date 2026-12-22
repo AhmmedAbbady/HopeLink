@@ -1,0 +1,246 @@
+{
+  "app": "HopeLink",
+  "formatVersion": 2,
+  "savedAt": "2026-12-22 16:07:48",
+  "nextIds": {
+    "donor": 4,
+    "donation": 5,
+    "event": 3,
+    "registration": 3,
+    "volunteer": 4,
+    "task": 3,
+    "assignment": 3,
+    "beneficiary": 4,
+    "distribution": 3,
+    "assessment": 2,
+    "user": 4
+  },
+  "donors": [
+    {
+      "id": 1,
+      "name": "Amina Hassan",
+      "email": "amina.hassan@mail.com",
+      "phone": "+201001112233",
+      "address": "5 Nile St, Cairo"
+    },
+    {
+      "id": 2,
+      "name": "Omar Khaled",
+      "email": "omar.khaled@mail.com",
+      "phone": "+201224445566",
+      "address": "18 Tahrir Sq, Giza"
+    },
+    {
+      "id": 3,
+      "name": "Test Donor",
+      "email": "testdonor@gmail.com",
+      "phone": "01027275577",
+      "address": "giza"
+    }
+  ],
+  "donations": [
+    {
+      "id": 1,
+      "donorId": 1,
+      "amount": 250,
+      "date": "2026-10-05",
+      "type": "ONLINE",
+      "paymentPlatform": "PayPal",
+      "transactionRef": "TX-88341"
+    },
+    {
+      "id": 2,
+      "donorId": 2,
+      "amount": 1000,
+      "date": "2026-10-12",
+      "type": "CHECK",
+      "checkNumber": "004512",
+      "bankName": "National Bank of Egypt"
+    },
+    {
+      "id": 3,
+      "donorId": 1,
+      "amount": 400,
+      "date": "2026-10-20",
+      "type": "INKIND",
+      "itemDescription": "40 winter blankets",
+      "condition": "New"
+    },
+    {
+      "id": 4,
+      "donorId": 3,
+      "amount": 1000,
+      "date": "2026-12-22",
+      "type": "ONLINE",
+      "paymentPlatform": "PayPal",
+      "transactionRef": "TEST-001"
+    }
+  ],
+  "receipts": [
+    {
+      "donationId": 4,
+      "taxDeduction": true,
+      "thankYouMessage": true,
+      "organizationHeader": true
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "name": "Winter Clothes Drive",
+      "date": "2026-12-05",
+      "location": "Cairo Community Hall",
+      "type": "Charity Drive",
+      "state": "SCHEDULED",
+      "registrations": [
+        {
+          "id": 1,
+          "attendeeName": "Laila Fathy",
+          "contact": "laila.f@mail.com",
+          "registeredOn": "2026-12-20",
+          "ticketCode": "HL-1-1-YW28",
+          "attended": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Test Charity Event",
+      "date": "2026-12-22",
+      "location": "cairo",
+      "type": "Fundraiser",
+      "state": "COMPLETED",
+      "registrations": [
+        {
+          "id": 2,
+          "attendeeName": "Test Attendee",
+          "contact": "attendee@gmail.com",
+          "registeredOn": "2026-12-22",
+          "ticketCode": "HL-2-2-CGNV",
+          "attended": true
+        }
+      ]
+    }
+  ],
+  "volunteers": [
+    {
+      "id": 1,
+      "name": "Sara Mostafa",
+      "email": "sara.m@mail.com",
+      "phone": "+201112223344",
+      "skills": "First aid, Logistics",
+      "availability": "Weekends"
+    },
+    {
+      "id": 2,
+      "name": "Youssef Adel",
+      "email": "youssef.adel@mail.com",
+      "phone": "+201556667788",
+      "skills": "Teaching, Arabic/English",
+      "availability": "Mon-Wed evenings"
+    },
+    {
+      "id": 3,
+      "name": "Test Volunteer",
+      "email": "volunteer@gmail.com",
+      "phone": "01027275577",
+      "skills": "Organization, Communication",
+      "availability": "Weekends"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Sort donated clothes",
+      "description": "Sort and pack items by size",
+      "eventId": 1
+    },
+    {
+      "id": 2,
+      "title": "Organize Donations",
+      "description": "Sort and organize donated items",
+      "eventId": null
+    }
+  ],
+  "assignments": [
+    {
+      "id": 1,
+      "volunteerId": 1,
+      "taskId": 1,
+      "hours": 4,
+      "date": "2026-11-01"
+    },
+    {
+      "id": 2,
+      "volunteerId": 3,
+      "taskId": 2,
+      "hours": 5,
+      "date": "2026-12-22"
+    }
+  ],
+  "beneficiaries": [
+    {
+      "id": 1,
+      "name": "Mona Ibrahim",
+      "email": "",
+      "phone": "+201009998877",
+      "needs": "Food, Winter clothing"
+    },
+    {
+      "id": 2,
+      "name": "Karim Saeed",
+      "email": "karim.s@mail.com",
+      "phone": "+201201234567",
+      "needs": "School supplies"
+    },
+    {
+      "id": 3,
+      "name": "Test Beneficiary",
+      "email": "beneficiary@gmail.com",
+      "phone": "01127275577",
+      "needs": "Food and clothing assistance"
+    }
+  ],
+  "distributions": [
+    {
+      "id": 1,
+      "beneficiaryId": 1,
+      "resource": "Food parcel",
+      "quantity": 2,
+      "date": "2026-10-28"
+    },
+    {
+      "id": 2,
+      "beneficiaryId": 3,
+      "resource": "Food Boxes",
+      "quantity": 18,
+      "date": "2026-12-22"
+    }
+  ],
+  "assessments": [
+    {
+      "id": 1,
+      "beneficiaryId": 3,
+      "programName": "Food Support",
+      "score": 4,
+      "comment": "Improved access to food",
+      "date": "2026-12-22"
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "passwordHash": "pbkdf2$20000$gwETk3nSm0+uKCtP40H3Qw==$VD/YsfTNNRWz3/DIxD9vfn45tdWnHv+GajjTE+3d1N4=",
+      "role": "ADMIN",
+      "active": true
+    },
+    {
+      "id": 2,
+      "username": "staff_test",
+      "passwordHash": "pbkdf2$20000$qA4ylcTPLeWmmIqbcMmrug==$V6QvDagTm+9Rjz77QBKfLAIm89Cl5gJB1/Rwt/KQ1YU=",
+      "role": "STAFF",
+      "active": true
+    }
+  ]
+}
