@@ -16,6 +16,10 @@ import patterns.adapter.ScannerInputAdapter;
 public final class ConsoleIO {
     /** ADAPTER client: ConsoleIO reads through the LineInput target, never from Scanner directly. */
     private static LineInput input;
+    /** True while a password is being read, so the window version can hide what is typed. */
+    private static volatile boolean readingPassword = false;
+    /** The window version turns this off: there the password must come from the window, not the terminal. */
+    private static volatile boolean terminalMasking = true;
     private static final String EMAIL_REGEX = "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$";
     private static final String PHONE_REGEX = "^\\+?[0-9][0-9 -]{6,14}$";
     public static final String LINE = "--------------------------------------------------------------------------------";
@@ -50,24 +54,32 @@ public final class ConsoleIO {
      * When input comes from a file or the HopeLink window, it is read as a normal line.
      */
     public static String readPassword(String prompt) {
-        java.io.Console console = System.console();
-        if (console != null && input instanceof ScannerInputAdapter) {
-            char[] chars = console.readPassword(prompt);
-            if (chars == null) {
-                System.out.println();
-                System.out.println("[Input stream closed] Exiting HopeLink.");
-                System.exit(0);
+        readingPassword = true;
+        try {
+            java.io.Console console = System.console();
+            if (terminalMasking && console != null && input instanceof ScannerInputAdapter) {
+                char[] chars = console.readPassword(prompt);   // typing is hidden in a real terminal
+                if (chars == null) endOfInput();
+                return new String(chars);
             }
-            return new String(chars);
+            System.out.print(prompt);
+            String line = input().readLine();
+            if (line == null) endOfInput();
+            return line;
+        } finally {
+            readingPassword = false;
         }
-        System.out.print(prompt);
-        String line = input().readLine();
-        if (line == null) {
-            System.out.println();
-            System.out.println("[Input stream closed] Exiting HopeLink.");
-            System.exit(0);
-        }
-        return line;
+    }
+
+    public static boolean isReadingPassword() { return readingPassword; }
+
+    /** Called by GuiMain: read passwords from the window (masked there), never from the terminal. */
+    public static void disableTerminalMasking() { terminalMasking = false; }
+
+    private static void endOfInput() {
+        System.out.println();
+        System.out.println("[Input stream closed] Exiting HopeLink.");
+        System.exit(0);
     }
 
     public static int readInt(String prompt, int min, int max) {

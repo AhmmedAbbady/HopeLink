@@ -59,7 +59,12 @@ import java.util.Map;
  */
 public final class JsonDatabase {
 
-    public enum LoadResult { LOADED, NO_FILE, CORRUPT }
+    /**
+     * LOADED = the data file was read. NO_FILE = first run.
+     * RECOVERED = the data file was damaged, and the last good backup (.bak) was loaded instead.
+     * CORRUPT = the data file was damaged and there is no usable backup.
+     */
+    public enum LoadResult { LOADED, NO_FILE, RECOVERED, CORRUPT }
 
     private static JsonDatabase instance;
     /** 1 = Phase 1 file. 2 = Phase 2 file (adds event state, ticket codes, assessments and user accounts). */
@@ -135,6 +140,9 @@ public final class JsonDatabase {
             if (dir != null) Files.createDirectories(dir);
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
             Files.write(tmp, json.getBytes(StandardCharsets.UTF_8));
+            if (Files.exists(file)) {   // keep the previous good version as the backup
+                Files.copy(file, backupFile(), StandardCopyOption.REPLACE_EXISTING);
+            }
             try {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
@@ -348,8 +356,8 @@ public final class JsonDatabase {
     // =================================================================== LOAD
     /**
      * Replaces the managers' contents with the JSON file's data.
-     * Does not fire observers. A broken file is renamed to *.corrupt-<time> and CORRUPT is returned,
-     * so the caller can start fresh without destroying the bad file.
+     * Does not fire observers. A broken file is renamed to *.corrupt-<time> (never deleted); then the last good
+     * backup (.bak) is tried (RECOVERED). If that also fails, CORRUPT is returned and nothing is loaded.
      */
     public synchronized LoadResult load() {
         requireAttached();
@@ -360,31 +368,63 @@ public final class JsonDatabase {
             return LoadResult.NO_FILE;
         }
         try {
-            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            Object parsed = Json.parse(text);
-            if (!(parsed instanceof Map)) throw new IllegalArgumentException("Top level is not a JSON object");
-            clearManagers();
-            restoreAll(asMap(parsed));
-            lastError = "";
+            readFile(file);
             logger.log("DATABASE", "Loaded " + file.getFileName() + " (" + countSummary() + ")"
                     + (loadWarnings.isEmpty() ? "" : ", " + loadWarnings.size() + " warning(s)"));
             for (String w : loadWarnings) logger.log("DATABASE", "Load warning: " + w);
             return LoadResult.LOADED;
         } catch (IOException | RuntimeException e) {
             clearManagers();
+            loadWarnings.clear();
             lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+            logger.log("DATABASE", "Load FAILED - " + lastError);
             String backupName = file.getFileName() + ".corrupt-"
-                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"));
+            String kept;
             try {
                 Files.move(file, file.resolveSibling(backupName), StandardCopyOption.REPLACE_EXISTING);
-                loadWarnings.add("Unreadable data file moved to " + backupName + " (" + lastError + ")");
+                kept = "The damaged file was kept as " + backupName + " (" + lastError + ").";
             } catch (IOException moveFailed) {
-                loadWarnings.add("Unreadable data file could not be backed up: " + moveFailed.getMessage());
+                kept = "The damaged file could not be renamed: " + moveFailed.getMessage();
             }
-            logger.log("DATABASE", "Load FAILED - " + lastError);
-            return LoadResult.CORRUPT;
+            return loadBackup(kept);
         }
     }
+
+    /** After a failed load: tries the last good copy (.bak). The .bak itself is never changed here. */
+    private LoadResult loadBackup(String kept) {
+        Path bak = backupFile();
+        if (Files.exists(bak)) {
+            try {
+                readFile(bak);
+                upgraded = true;   // the caller should save, so the main file exists again
+                loadWarnings.add(0, kept + " The last good backup (" + bak.getFileName() + ") was loaded instead.");
+                logger.log("DATABASE", "Recovered from backup " + bak.getFileName() + " (" + countSummary() + ")");
+                return LoadResult.RECOVERED;
+            } catch (IOException | RuntimeException e) {
+                clearManagers();
+                loadWarnings.clear();
+                kept += " The backup " + bak.getFileName() + " could not be read either ("
+                        + e.getClass().getSimpleName() + ").";
+                logger.log("DATABASE", "Backup load FAILED - " + e.getMessage());
+            }
+        }
+        loadedFormatVersion = 0;
+        loadWarnings.add(kept);
+        return LoadResult.CORRUPT;
+    }
+
+    /** Parses one JSON file into the managers. Throws if the file is unreadable or invalid. */
+    private void readFile(Path path) throws IOException {
+        String text = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+        Object parsed = Json.parse(text);
+        if (!(parsed instanceof Map)) throw new IllegalArgumentException("Top level is not a JSON object");
+        clearManagers();
+        restoreAll(asMap(parsed));
+        lastError = "";
+    }
+
+    public Path backupFile() { return file.resolveSibling(file.getFileName() + ".bak"); }
 
     private void clearManagers() {
         donationManager.clearAll();

@@ -41,11 +41,25 @@ public class BeneficiaryView {
         ConsoleIO.header("Edit Beneficiary #" + b.getId() + " (press Enter to keep current value)");
         String name = ConsoleIO.readOrKeep("Name ", b.getName());
         String phone = ConsoleIO.readPhoneOrKeep("Phone", b.getPhone());
-        String email = b.getEmail().isEmpty()
-                ? ConsoleIO.readOptionalEmail("Email (optional) [-]: ")
-                : ConsoleIO.readEmailOrKeep("Email", b.getEmail());
+        String email;
+        if (b.getEmail().isEmpty()) {
+            email = ConsoleIO.readOptionalEmail("Email (optional) [-]: ");
+        } else {
+            email = readEmailOrClear(b.getEmail());
+        }
         String needs = ConsoleIO.readOrKeep("Needs", b.getNeeds());
         return new String[]{name, email, phone, needs};
+    }
+
+    /** Enter keeps the email, "-" removes it (email is optional for beneficiaries). */
+    private static String readEmailOrClear(String current) {
+        while (true) {
+            String s = ConsoleIO.readLine("Email [" + current + "] (- to remove): ");
+            if (s.isEmpty()) return current;
+            if (s.equals("-")) return "";
+            if (s.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) return s;
+            ConsoleIO.error("Invalid email format (or - to remove).");
+        }
     }
 
     public String promptResource() { return ConsoleIO.readNonEmpty("Resource (e.g. Food parcel, Blanket): "); }

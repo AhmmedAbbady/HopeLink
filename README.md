@@ -27,12 +27,24 @@ password at least 6 characters). No password is written in the code. The account
 **Tests** (after compiling `src`):
 
 ```
-javac -encoding UTF-8 -d out -cp out test\DonationCommandTest.java test\Phase2Test.java
+javac -encoding UTF-8 -d out -cp out test\DonationCommandTest.java test\Phase2Test.java test\GuiTest.java
 java -cp out DonationCommandTest
 java -cp out Phase2Test hopelink_data.json
 ```
 
 The tests write to a temporary folder. `hopelink_data.json` is only copied, never changed.
+
+**Window test** (opens the HopeLink window and types into it by itself; do not touch it while it runs).
+Run both lines one after the other; `guitest.json` must not exist before the first line:
+
+```
+java -Dhopelink.db=guitest.json -cp out GuiTest demo_phase2_input.txt gui_run1.txt admin123 staff123
+java -Dhopelink.db=guitest.json -cp out GuiTest test\gui_all_options.txt gui_run2.txt admin123 staff123 pass123 newpass1
+```
+
+The first line runs the full demo; the second uses every menu option as STAFF, then every admin option as
+ADMIN. Each prints `GUI TEST PASSED` when all password prompts were hidden, no password appears in the
+window, and there was no input error. Delete `guitest.json*` and `gui_run*.txt` afterwards.
 
 **Full demo:** `java -cp out Main < demo_phase2_input.txt`, run in a folder **without** a data file, because the
 script starts with first-time setup (admin / admin123).
@@ -67,7 +79,8 @@ inside the same package.
 | Undo last donation action | `CommandInvoker` | 1 > 10 |
 | Receipts and tax documents | `ReceiptController`, decorators | 2 > 1-4 |
 | Volunteers, skills, availability | `VolunteerController` | 3 > 1-4 |
-| Tasks, assignments, hours | `VolunteerManager` | 3 > 5-10 |
+| Tasks (create, view, edit, delete), assignments, hours | `VolunteerManager` | 3 > 5-10, 12, 13 |
+| Match volunteers by skills or availability | `VolunteerManager.findBySkillOrAvailability()` | 3 > 14 |
 | **Volunteer certificates** | `VolunteerManager.generateCertificate()` | 3 > 11 |
 | Events CRUD | `EventController`, `EventManager` | 4 > 1-4 |
 | Registration and attendance | `EventManager` + State | 4 > 5-8 |
@@ -82,7 +95,7 @@ inside the same package.
 | **Admin control panel**: account CRUD, reset password, enable/disable, system overview | `AdminController` via `AdminProxy` | 8 |
 | JSON saving, Phase 1 files still load | `JsonDatabase` (format version 2) | automatic |
 
-Rules: a donor with donations, or a beneficiary with distributions or assessments, cannot be deleted.
+Rules: a task with assignments cannot be deleted. A beneficiary's email can be removed with `-`. A donor with donations, or a beneficiary with distributions or assessments, cannot be deleted.
 The last active admin cannot be deleted, disabled or made STAFF. You cannot delete or disable your own account.
 Three wrong logins end the program. First-admin setup runs only for a new installation or a Phase 1 file. It never
 runs for a Phase 2 file without accounts or after a damaged file.
@@ -114,14 +127,44 @@ runs for a Phase 2 file without accounts or after a damaged file.
 - `Event.restoreState()` and `Event.restoreRegistration()` exist for loading the file only.
 - `EventManager.findByTicket()`, `startEvent()`/`completeEvent()` notify observers (`EVENT_STARTED`, `EVENT_COMPLETED`).
 - `UserManager` also has `setFirstAdminSetupAllowed()` and `countActiveAdmins()`. `UserAccount` and `Role` are in `model`.
+- `JsonDatabase.load()` can also return `RECOVERED` (see section 6), and `save()` keeps a `.bak` copy.
+- `VolunteerManager` has `updateTask()`, `deleteTask()` and `findBySkillOrAvailability()` (not drawn; helpers).
+- `ConsoleIO` has `readPassword()`, `isReadingPassword()` and `disableTerminalMasking()` so the window can hide passwords.
 
-## 6. Known limits
+## 6. Damaged data file (SRS FR-DB-06)
+
+Every save first copies the current file to `hopelink_data.json.bak`, so the `.bak` is always the last good
+version before the latest save. When `hopelink_data.json` cannot be read:
+
+1. It is renamed to `hopelink_data.json.corrupt-<date-time>` (never deleted).
+2. If the `.bak` can be read, it is loaded instead, **with its user accounts**. Nobody can create a new admin.
+   The data of the very last save may be missing.
+3. If there is no usable `.bak`, HopeLink starts as a **new installation with sample data**, as the SRS says,
+   and asks for a new admin. None of the old records or accounts is loaded, so the new admin cannot see or
+   change them (the same as deleting the file). Rename the `.corrupt-...` file back to get them.
+
+A readable Phase 2 file that has no accounts never allows a new admin.
+
+## 7. Known limits
 
 - Messages are simulated (printed as `[EMAIL (simulated)]` etc.). Nothing is really sent.
-- In a real terminal the password is hidden. In the window (`GuiMain`) and with piped input it is visible,
-  because they read normal lines.
-- After a damaged data file HopeLink stops without saving. Rename the `.corrupt-...` backup back to
-  `hopelink_data.json` to recover. (Phase 1 continued with sample data; Phase 2 stops, so nobody can take over as admin.)
+- Passwords are hidden in a real terminal and in the window. With input piped from a file they are read as plain lines.
 - Undo has one level and works only inside the Donations menu.
+- Resource distributions and impact assessments can be added, viewed and deleted but not edited (they are records;
+  delete and add again to correct one).
 - The old Phase 1 demo script marks attendance without starting the event, so that step is now refused (State rule).
 - One user at a time; the JSON file is not encrypted (only passwords are hashed).
+
+## 8. Final test results (December 22, 2026)
+
+| Check | Result |
+|---|---|
+| Compile, Java 8 rules (`--release 8 -Xlint:all`) | no code warnings |
+| `DonationCommandTest` (Command, Facade, receipts, saving) | 33 passed, 0 failed |
+| `Phase2Test` (Iterator, State, tickets, Adapter, Proxy, accounts, certificates, impact, tasks, search, saving, Phase 1 file, damaged files) | 96 passed, 0 failed |
+| `GuiTest` run 1: full demo in the window | passed: 6 of 6 password prompts hidden, no password in the window, no input errors |
+| `GuiTest` run 2: every menu option as STAFF, every admin option as ADMIN | passed: same checks; STAFF refused at the admin panel |
+| Console full demo, then restart | exit 0, states, tickets, accounts and assessments still there |
+| Phase 1 demo script (with a login added) | saved data the same as Phase 1, except attendance marked without starting the event (refused by State) |
+| Your Phase 1 `hopelink_data.json` | every Phase 1 record unchanged; event states, ticket codes and the admin account added |
+| Damaged file with a good `.bak` / without one | recovered with accounts / new installation with sample data |

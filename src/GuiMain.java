@@ -5,7 +5,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
+import javax.swing.JPasswordField;
+import javax.swing.Timer;
+import view.ConsoleIO;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
@@ -25,9 +27,10 @@ import java.util.concurrent.LinkedBlockingQueue;
  *
  * Opens a window and runs the unchanged console application (Main) inside it:
  *  - System.out / System.err are redirected into a JTextArea
- *  - System.in is fed from a JTextField (and quick-input buttons)
+ *  - System.in is fed from the input box (and quick-input buttons)
+ *  - while ConsoleIO asks for a password, the input box hides the typing and the echo shows ********
  *
- * No other class is modified; "java Main" still runs the plain console version.
+ * "java Main" still runs the plain console version.
  */
 public class GuiMain {
 
@@ -36,7 +39,7 @@ public class GuiMain {
     private final LinkedBlockingQueue<Integer> inputBytes = new LinkedBlockingQueue<>();
     private JFrame frame;
     private JTextArea output;
-    private JTextField input;
+    private JPasswordField input;   // shows text normally; hides it while a password is asked
     private JButton sendButton;
 
     public static void main(String[] args) throws Exception {
@@ -45,6 +48,7 @@ public class GuiMain {
             public void run() { gui.buildWindow(); }
         });
         gui.redirectStreams();   // must happen before ConsoleIO creates its Scanner
+        ConsoleIO.disableTerminalMasking(); // passwords come from the window, masked there
         gui.startApplication(args);
     }
 
@@ -71,11 +75,14 @@ public class GuiMain {
         frame.add(scroll, BorderLayout.CENTER);
 
         // input row
-        input = new JTextField();
+        input = new JPasswordField();
         input.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
-        input.addActionListener(e -> submit(input.getText()));
+        input.setEchoChar((char) 0);   // (char) 0 = show the text as typed
+        input.addActionListener(e -> submit(new String(input.getPassword())));
         sendButton = new JButton("Send");
-        sendButton.addActionListener(e -> submit(input.getText()));
+        sendButton.addActionListener(e -> submit(new String(input.getPassword())));
+        // every 100 ms: hide the typing while the program is asking for a password
+        new Timer(100, e -> input.setEchoChar(ConsoleIO.isReadingPassword() ? '\u2022' : (char) 0)).start();
 
         JPanel inputRow = new JPanel(new BorderLayout(6, 0));
         inputRow.add(new JLabel("Input:"), BorderLayout.WEST);
@@ -118,7 +125,8 @@ public class GuiMain {
     /** Sends one line to the program, exactly as if typed in a terminal. */
     private void submit(String text) {
         if (!input.isEnabled()) return;
-        appendText(text + "\n"); // echo, like a terminal
+        boolean secret = ConsoleIO.isReadingPassword();
+        appendText((secret ? (text.isEmpty() ? "" : "********") : text) + "\n"); // echo, but never a password
         byte[] bytes = (text + "\n").getBytes(StandardCharsets.UTF_8);
         for (byte b : bytes) inputBytes.offer(b & 0xFF);
         input.setText("");

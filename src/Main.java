@@ -71,31 +71,36 @@ public class Main {
         MainMenuView mainMenu = new MainMenuView();
         String dataStatus;
         JsonDatabase.LoadResult result = database.load();
-        if (result == JsonDatabase.LoadResult.CORRUPT) {
-            // Never continue after a failed load: no sample data is saved over it and nobody can
-            // become admin. The broken file was kept as a .corrupt backup by load().
-            mainMenu.showWelcome("[!] The data file could not be read. " + database.getLoadWarnings().get(0)
-                    + "\nHopeLink stopped without saving anything. To recover, rename the backup file back to "
-                    + database.getFile().getFileName() + ".\nIf you run HopeLink again without a data file, "
-                    + "it starts as a new installation with sample data.");
-            logger.log("SYSTEM", "Stopped after a failed data load");
-            mainMenu.showGoodbye();
-            return;
-        }
         boolean firstAdminAllowed;
-        if (result == JsonDatabase.LoadResult.LOADED) {
-            dataStatus = "Data loaded from " + database.getFile();
-            if (database.wasUpgraded()) {
+        if (result == JsonDatabase.LoadResult.LOADED || result == JsonDatabase.LoadResult.RECOVERED) {
+            dataStatus = result == JsonDatabase.LoadResult.LOADED
+                    ? "Data loaded from " + database.getFile()
+                    : "[!] The data file could not be read, so the last good backup was loaded.";
+            if (result == JsonDatabase.LoadResult.LOADED && database.wasUpgraded()) {
                 dataStatus += "\n[i] Phase 1 data found: events got a state and registrations got ticket codes.";
             }
             for (String warning : database.getLoadWarnings()) {
                 dataStatus += "\n[!] " + warning;
             }
-            firstAdminAllowed = database.loadedLegacyFile(); // a Phase 2 file must already have accounts
-        } else { // NO_FILE: a new installation
+            // A Phase 2 file always has an admin, so only a Phase 1 file may get a first admin.
+            firstAdminAllowed = database.loadedLegacyFile();
+        } else {
+            // NO_FILE, or CORRUPT with no usable backup: start as a new installation with sample data
+            // (SRS FR-DB-06). None of the old records or accounts is loaded, so the new admin
+            // gets no access to them; the damaged file stays untouched as a .corrupt backup.
             seedSampleData(donationManager, volunteerManager, eventManager, beneficiaryManager);
             logger.log("SYSTEM", "Sample data loaded");
-            dataStatus = "First run - sample data loaded. It is saved after the admin account is created.";
+            if (result == JsonDatabase.LoadResult.CORRUPT) {
+                dataStatus = "[!] The data file could not be read and there is no usable backup.\n[!] "
+                        + database.getLoadWarnings().get(0)
+                        + "\n[i] HopeLink started as a NEW installation with sample data. Your old records and"
+                        + " accounts were NOT loaded.\n[i] To get them back, close HopeLink and rename the"
+                        + " .corrupt file back to " + database.getFile().getFileName() + ".";
+                logger.log("SYSTEM", "Started as a new installation after a failed data load");
+            } else {
+                dataStatus = "First run - sample data loaded.";
+            }
+            dataStatus += "\n[i] Create the admin account to continue; the data is saved after that.";
             firstAdminAllowed = true;
         }
         userManager.setFirstAdminSetupAllowed(firstAdminAllowed);

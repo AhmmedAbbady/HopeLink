@@ -9,6 +9,7 @@ import model.managers.VolunteerManager;
 import view.VolunteerView;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /** CONTROLLER - Volunteers menu: CRUD, tasks and hour-tracked assignments. */
 public class VolunteerController extends AbstractMenuController {
@@ -47,6 +48,9 @@ public class VolunteerController extends AbstractMenuController {
             case 9: updateHours(); return true;
             case 10: removeAssignment(); return true;
             case 11: issueCertificate(); return false;
+            case 12: return editTask();
+            case 13: return deleteTask();
+            case 14: findVolunteers(); return false;
             default: return false;
         }
     }
@@ -114,7 +118,7 @@ public class VolunteerController extends AbstractMenuController {
             view.showError("No tasks exist. Create a task first (option 5).");
             return;
         }
-        Volunteer v = selectVolunteer("Volunteer ID to assign: ");
+        Volunteer v = selectVolunteer("Volunteer ID to assign (option 14 finds them by skill): ");
         if (v == null) return;
         view.displayTasks(manager.getAllTasks());
         VolunteerTask t = manager.findTask(view.promptId("Task ID: "));
@@ -160,6 +164,66 @@ public class VolunteerController extends AbstractMenuController {
         manager.updateAssignmentHours(a, hours);
         logger.log("VOLUNTEER", "Assignment #" + a.getId() + " hours set to " + hours);
         view.showSuccess("Hours updated.");
+    }
+
+    private VolunteerTask selectTask(String prompt) {
+        if (manager.getAllTasks().isEmpty()) {
+            view.showError("No tasks exist yet.");
+            return null;
+        }
+        view.displayTasks(manager.getAllTasks());
+        VolunteerTask t = manager.findTask(view.promptId(prompt));
+        if (t == null) view.showError("Task not found.");
+        return t;
+    }
+
+    private boolean editTask() {
+        VolunteerTask t = selectTask("Task ID to edit: ");
+        if (t == null) return false;
+        String[] f = view.promptEditTask(t);
+        Event event = t.getEvent();
+        String current = event == null ? "general task" : "event #" + event.getId();
+        if (view.askChangeEvent(current)) {
+            event = null;
+            if (!eventManager.getAllEvents().isEmpty()) {
+                view.displayEvents(eventManager.getAllEvents());
+                int eventId = view.promptOptionalEventId();
+                if (eventId != 0) {
+                    event = eventManager.findEvent(eventId);
+                    if (event == null) view.showError("Event not found - task becomes a general task.");
+                }
+            }
+        }
+        manager.updateTask(t, f[0], f[1], event);
+        logger.log("VOLUNTEER", "Task updated: #" + t.getId() + " " + t.getTitle());
+        view.showSuccess("Task #" + t.getId() + " updated.");
+        return true;
+    }
+
+    private boolean deleteTask() {
+        VolunteerTask t = selectTask("Task ID to delete: ");
+        if (t == null) return false;
+        if (!view.confirm("Delete task #" + t.getId() + " " + t.getTitle() + "?")) {
+            view.showInfo("Delete cancelled.");
+            return false;
+        }
+        try {
+            manager.deleteTask(t.getId());
+            logger.log("VOLUNTEER", "Task deleted: #" + t.getId());
+            view.showSuccess("Task deleted.");
+            return true;
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            view.showError(e.getMessage());
+            return false;
+        }
+    }
+
+    /** Helps staff choose volunteers by their qualifications (skills) and preferences (availability). */
+    private void findVolunteers() {
+        String keyword = view.promptKeyword();
+        List<Volunteer> found = manager.findBySkillOrAvailability(keyword);
+        view.displayVolunteers(found);
+        logger.log("VOLUNTEER", "Searched volunteers for '" + keyword + "': " + found.size() + " found");
     }
 
     private void issueCertificate() {

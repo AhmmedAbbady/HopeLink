@@ -25,8 +25,11 @@ public class VolunteerView {
         System.out.println("  9. Update assignment hours");
         System.out.println(" 10. Remove assignment");
         System.out.println(" 11. Generate volunteer certificate");
+        System.out.println(" 12. Edit task");
+        System.out.println(" 13. Delete task");
+        System.out.println(" 14. Find volunteers by skill or availability");
         System.out.println("  0. Back to main menu");
-        return ConsoleIO.readInt("Choose an option: ", 0, 11);
+        return ConsoleIO.readInt("Choose an option: ", 0, 14);
     }
 
     /** @return {name, email, phone, skills, availability} */
@@ -56,6 +59,22 @@ public class VolunteerView {
         String title = ConsoleIO.readNonEmpty("Task title  : ");
         String description = ConsoleIO.readNonEmpty("Description : ");
         return new String[]{title, description};
+    }
+
+    public String promptKeyword() {
+        return ConsoleIO.readNonEmpty("Skill or availability to look for (e.g. First aid, Weekends): ");
+    }
+
+    /** @return {title, description}; Enter keeps the current value */
+    public String[] promptEditTask(VolunteerTask t) {
+        ConsoleIO.header("Edit Task #" + t.getId() + " (press Enter to keep current value)");
+        String title = ConsoleIO.readOrKeep("Title      ", t.getTitle());
+        String description = ConsoleIO.readOrKeep("Description", t.getDescription());
+        return new String[]{title, description};
+    }
+
+    public boolean askChangeEvent(String current) {
+        return ConsoleIO.confirm("Change the linked event (currently " + current + ")?");
     }
 
     /** @return event id or 0 for a general task */

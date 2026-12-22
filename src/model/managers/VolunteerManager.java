@@ -60,6 +60,18 @@ public class VolunteerManager {
         return removed;
     }
 
+    /** Volunteers whose skills or availability contain the keyword (letter case ignored). */
+    public List<Volunteer> findBySkillOrAvailability(String keyword) {
+        List<Volunteer> result = new ArrayList<>();
+        String k = keyword == null ? "" : keyword.trim().toLowerCase();
+        for (Volunteer v : volunteers) {
+            if (v.getSkills().toLowerCase().contains(k) || v.getAvailability().toLowerCase().contains(k)) {
+                result.add(v);
+            }
+        }
+        return result;
+    }
+
     // ---------- Tasks ----------
     public VolunteerTask createTask(String title, String description, Event event) {
         VolunteerTask t = new VolunteerTask(nextTaskId++, title, description, event);
@@ -75,6 +87,27 @@ public class VolunteerManager {
     }
 
     public List<VolunteerTask> getAllTasks() { return Collections.unmodifiableList(tasks); }
+
+    public void updateTask(VolunteerTask task, String title, String description, Event event) {
+        task.setTitle(title);
+        task.setDescription(description);
+        task.setEvent(event);
+    }
+
+    /** Deletes a task. Refused while volunteers are assigned to it, so recorded hours are never lost. */
+    public void deleteTask(int id) {
+        VolunteerTask task = findTask(id);
+        if (task == null) throw new IllegalArgumentException("Task #" + id + " not found.");
+        int used = 0;
+        for (VolunteerAssignment a : assignments) {
+            if (a.getTask().getId() == id) used++;
+        }
+        if (used > 0) {
+            throw new IllegalStateException("Task #" + id + " has " + used
+                    + " assignment(s). Remove them first so recorded hours are not lost.");
+        }
+        tasks.remove(task);
+    }
 
     /** Called when an event is deleted so tasks don't point at a cancelled event. */
     public int unlinkEvent(int eventId) {

@@ -1,2 +1,9 @@
 
 /hopelink_data.json
+
+/out/
+*.class
+/hopelink_data.json*
+*.corrupt-*
+/guitest.json*
+/gui_run*.txt

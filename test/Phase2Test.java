@@ -256,6 +256,18 @@ public class Phase2Test {
         }
         check("certificate for an unknown volunteer is refused", unknown);
 
+        check("search by skill finds the volunteer (case ignored)", vm.findBySkillOrAvailability("first AID").contains(sara));
+        check("search by availability finds the volunteer", vm.findBySkillOrAvailability("weekend").contains(sara));
+        check("search with no match returns nothing", vm.findBySkillOrAvailability("Plumbing").isEmpty());
+        model.VolunteerTask spare = vm.createTask("Spare", "Not used", null);
+        vm.updateTask(spare, "Spare task", "Edited", null);
+        check("a task can be edited", "Spare task".equals(spare.getTitle()) && "Edited".equals(spare.getDescription()));
+        model.VolunteerTask used = vm.getAllTasks().get(0);
+        check("a task with assignments cannot be deleted", refused(() -> vm.deleteTask(used.getId()))
+                && vm.findTask(used.getId()) != null);
+        vm.deleteTask(spare.getId());
+        check("a task without assignments can be deleted", vm.findTask(spare.getId()) == null);
+
         Beneficiary mona = bm.addBeneficiary("Mona", "", "+201009998877", "Food");
         Beneficiary karim = bm.addBeneficiary("Karim", "k@mail.com", "+201201234567", "School");
         bm.recordAssessment(mona, "Food Support", 4, "Better meals", LocalDate.now());
@@ -317,6 +329,7 @@ public class Phase2Test {
     }
 
     private static void damagedFileTests(JsonDatabase db, Path folder) throws Exception {
+        Path bak = db.backupFile();
         // a Phase 2 file whose accounts were removed must not allow a new admin
         fresh(db);
         dm.addDonor("A", "a@mail.com", "+201001112233", "Cairo");
@@ -327,20 +340,56 @@ public class Phase2Test {
         check("a Phase 2 file without accounts does NOT allow first-admin setup", !um.isFirstAdminSetupAllowed()
                 && refused(() -> um.createFirstAdmin("intruder", "intruder1")));
 
+        // a good file with an admin, saved twice so the .bak is a good copy too
+        fresh(db);
+        dm.addDonor("Real Donor", "real@mail.com", "+201001112233", "Cairo");
+        um.setFirstAdminSetupAllowed(true);
+        um.createFirstAdmin("boss", "boss123");
+        db.save();
+        db.save();
+        check("each save keeps the previous file as .bak", Files.exists(bak) && text(bak).contains("boss"));
+        String bakBefore = text(bak);
+
         Files.write(dbFile, "{ this is not json".getBytes(StandardCharsets.UTF_8));
         fresh(db);
-        check("damaged file gives CORRUPT", db.load() == JsonDatabase.LoadResult.CORRUPT);
-        check("after CORRUPT no first-admin setup", !db.loadedLegacyFile());
-        boolean backup = false;
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "data.json.corrupt-*")) {
-            for (Path p : files) backup = true;
-        }
-        check("damaged file is kept as a .corrupt backup", backup && !Files.exists(dbFile));
+        check("damaged file with a good .bak gives RECOVERED", db.load() == JsonDatabase.LoadResult.RECOVERED);
+        check("recovered data and accounts come from the backup", dm.getAllDonors().size() == 1
+                && um.authenticate("boss", "boss123") != null);
+        um.setFirstAdminSetupAllowed(db.loadedLegacyFile());
+        check("after recovery nobody can create a new admin", !um.isFirstAdminSetupAllowed());
+        check("damaged file is kept as a .corrupt backup", countCorrupt(folder) == 1 && !Files.exists(dbFile));
+        check("the .bak is not changed by recovery", bakBefore.equals(text(bak)));
+        check("recovery asks the caller to save", db.wasUpgraded() && !db.getLoadWarnings().isEmpty());
+        db.save();
+        check("saving after recovery writes the main file again", Files.exists(dbFile) && text(dbFile).contains("boss"));
 
         Files.write(dbFile, ("{\"app\":\"HopeLink\",\"formatVersion\":2,\"users\":[{\"id\":1,\"username\":\"x\","
                 + "\"passwordHash\":\"pbkdf2$1$a$b\",\"role\":\"BOSS\",\"active\":true}]}").getBytes(StandardCharsets.UTF_8));
         fresh(db);
-        check("an unknown role in the file is treated as damaged", db.load() == JsonDatabase.LoadResult.CORRUPT);
+        check("an unknown role makes the file damaged (backup used)", db.load() == JsonDatabase.LoadResult.RECOVERED
+                && um.findByUsername("x") == null);
+
+        Files.write(bak, "also broken".getBytes(StandardCharsets.UTF_8));
+        Files.write(dbFile, "{ broken".getBytes(StandardCharsets.UTF_8));
+        fresh(db);
+        check("damaged file and damaged .bak give CORRUPT", db.load() == JsonDatabase.LoadResult.CORRUPT);
+        check("after CORRUPT nothing old is loaded (no accounts, no records)", !um.hasAccounts()
+                && dm.getAllDonors().isEmpty() && !db.loadedLegacyFile());
+        check("a damaged .bak is left as it is", "also broken".equals(text(bak)));
+
+        Files.delete(bak);
+        Files.write(dbFile, "[1,2".getBytes(StandardCharsets.UTF_8));
+        fresh(db);
+        check("damaged file and no .bak give CORRUPT", db.load() == JsonDatabase.LoadResult.CORRUPT
+                && countCorrupt(folder) >= 3);
+    }
+
+    private static int countCorrupt(Path folder) throws Exception {
+        int n = 0;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "data.json.corrupt-*")) {
+            for (Path p : files) n++;
+        }
+        return n;
     }
 
     // ------------------------------------------------------------------ helpers
