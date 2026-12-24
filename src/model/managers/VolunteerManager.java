@@ -23,7 +23,13 @@ public class VolunteerManager {
 
     // ---------- Volunteer CRUD ----------
     public Volunteer addVolunteer(String name, String email, String phone, String skills, String availability) {
-        Volunteer v = new Volunteer(nextVolunteerId++, name, email, phone, skills, availability);
+        return addVolunteer(name, email, phone, skills, availability, "");
+    }
+
+    /** preferences is optional: "" means none. */
+    public Volunteer addVolunteer(String name, String email, String phone, String skills, String availability,
+                                  String preferences) {
+        Volunteer v = new Volunteer(nextVolunteerId++, name, email, phone, skills, availability, preferences);
         volunteers.add(v);
         return v;
     }
@@ -38,11 +44,17 @@ public class VolunteerManager {
     public List<Volunteer> getAllVolunteers() { return Collections.unmodifiableList(volunteers); }
 
     public void updateVolunteer(Volunteer v, String name, String email, String phone, String skills, String availability) {
+        updateVolunteer(v, name, email, phone, skills, availability, v.getPreferences());
+    }
+
+    public void updateVolunteer(Volunteer v, String name, String email, String phone, String skills, String availability,
+                                String preferences) {
         v.setName(name);
         v.setEmail(email);
         v.setPhone(phone);
         v.setSkills(skills);
         v.setAvailability(availability);
+        v.setPreferences(preferences);
     }
 
     /** Deletes the volunteer and their assignments. Returns number of assignments removed, or -1 if not found. */
@@ -60,12 +72,16 @@ public class VolunteerManager {
         return removed;
     }
 
-    /** Volunteers whose skills or availability contain the keyword (letter case ignored). */
+    /**
+     * Helps staff assign by qualifications and preferences: volunteers whose skills, availability or
+     * preferences contain the keyword (letter case ignored). Staff still choose and assign manually.
+     */
     public List<Volunteer> findBySkillOrAvailability(String keyword) {
         List<Volunteer> result = new ArrayList<>();
         String k = keyword == null ? "" : keyword.trim().toLowerCase();
         for (Volunteer v : volunteers) {
-            if (v.getSkills().toLowerCase().contains(k) || v.getAvailability().toLowerCase().contains(k)) {
+            if (v.getSkills().toLowerCase().contains(k) || v.getAvailability().toLowerCase().contains(k)
+                    || v.getPreferences().toLowerCase().contains(k)) {
                 result.add(v);
             }
         }

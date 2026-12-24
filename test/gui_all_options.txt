@@ -55,9 +55,11 @@ tv@mail.com
 +201000000002
 Cooking
 Fridays
+Events, Outreach
 2
 3
 3
+
 
 
 
@@ -85,7 +87,7 @@ Serve hot meals
 
 n
 14
-Cooking
+outreach
 13
 2
 y

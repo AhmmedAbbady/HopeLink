@@ -27,7 +27,7 @@ public class VolunteerView {
         System.out.println(" 11. Generate volunteer certificate");
         System.out.println(" 12. Edit task");
         System.out.println(" 13. Delete task");
-        System.out.println(" 14. Find volunteers by skill or availability");
+        System.out.println(" 14. Find volunteers by skill, availability or preference");
         System.out.println("  0. Back to main menu");
         return ConsoleIO.readInt("Choose an option: ", 0, 14);
     }
@@ -40,7 +40,8 @@ public class VolunteerView {
         String phone = ConsoleIO.readPhone("Phone        : ");
         String skills = ConsoleIO.readNonEmpty("Skills       : ");
         String availability = ConsoleIO.readNonEmpty("Availability (e.g. Weekends, Mon-Wed evenings): ");
-        return new String[]{name, email, phone, skills, availability};
+        String preferences = ConsoleIO.readLine("Preferences (optional, e.g. Events, Outreach; Enter = none): ");
+        return new String[]{name, email, phone, skills, availability, preferences};
     }
 
     public String[] promptEditVolunteer(Volunteer v) {
@@ -50,7 +51,17 @@ public class VolunteerView {
         String phone = ConsoleIO.readPhoneOrKeep("Phone       ", v.getPhone());
         String skills = ConsoleIO.readOrKeep("Skills      ", v.getSkills());
         String availability = ConsoleIO.readOrKeep("Availability", v.getAvailability());
-        return new String[]{name, email, phone, skills, availability};
+        String preferences = readPreferencesOrKeep(v.getPreferences());
+        return new String[]{name, email, phone, skills, availability, preferences};
+    }
+
+    /** Enter keeps the current preferences, "-" removes them (they are optional). */
+    private static String readPreferencesOrKeep(String current) {
+        String shown = current.isEmpty() ? "none" : current;
+        String s = ConsoleIO.readLine("Preferences [" + shown + "] (- to remove): ");
+        if (s.isEmpty()) return current;
+        if (s.equals("-")) return "";
+        return s;
     }
 
     /** @return {title, description} */
@@ -62,7 +73,7 @@ public class VolunteerView {
     }
 
     public String promptKeyword() {
-        return ConsoleIO.readNonEmpty("Skill or availability to look for (e.g. First aid, Weekends): ");
+        return ConsoleIO.readNonEmpty("Skill, availability or preference to look for (e.g. First aid, Weekends, Events): ");
     }
 
     /** @return {title, description}; Enter keeps the current value */
@@ -93,8 +104,8 @@ public class VolunteerView {
     public LocalDate promptDate() { return ConsoleIO.readDate("Date"); }
 
     public void displayVolunteers(List<Volunteer> list) {
-        ConsoleIO.printList("Volunteers", String.format("%-4s %-20s %-24s %-14s %-24s %s",
-                "ID", "Name", "Email", "Phone", "Skills", "Availability"), list);
+        ConsoleIO.printList("Volunteers", String.format("%-4s %-20s %-24s %-14s %-24s %-20s %s",
+                "ID", "Name", "Email", "Phone", "Skills", "Availability", "Preferences"), list);
     }
 
     public void displayTasks(List<VolunteerTask> list) {

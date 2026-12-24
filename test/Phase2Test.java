@@ -37,8 +37,9 @@ import java.util.Scanner;
  * Run from the project folder after compiling src into out:
  *   javac -encoding UTF-8 -d out -sourcepath src src\Main.java src\GuiMain.java
  *   javac -encoding UTF-8 -d out -cp out test\Phase2Test.java
- *   java -cp out Phase2Test hopelink_data.json
- * The argument is a Phase 1 data file to test loading old data; it is copied, never changed.
+ *   java -cp out Phase2Test test\phase1_sample_data.json
+ * The argument is a Phase 1 data file (formatVersion 1, no accounts) to test loading old data;
+ * it is copied to a temporary folder, never changed.
  */
 public class Phase2Test {
     private static int passed = 0;
@@ -268,6 +269,23 @@ public class Phase2Test {
         vm.deleteTask(spare.getId());
         check("a task without assignments can be deleted", vm.findTask(spare.getId()) == null);
 
+        // ---- volunteer preferences ----
+        check("preferences are empty when not given", "".equals(sara.getPreferences()));
+        Volunteer nour = vm.addVolunteer("Nour", "nour@mail.com", "+201114445566", "Cooking", "Fridays",
+                "  Events, Outreach  ");
+        check("preferences are saved when adding (trimmed)", "Events, Outreach".equals(nour.getPreferences()));
+        check("search by preference finds the volunteer (case ignored)",
+                vm.findBySkillOrAvailability("OUTREACH").contains(nour) && !vm.findBySkillOrAvailability("outreach").contains(sara));
+        vm.updateVolunteer(nour, "Nour", "nour@mail.com", "+201114445566", "Cooking", "Fridays", "Teaching");
+        check("preferences can be edited", "Teaching".equals(nour.getPreferences())
+                && vm.findBySkillOrAvailability("outreach").isEmpty());
+        vm.updateVolunteer(nour, "Nour", "nour@mail.com", "+201114445566", "Cooking", "Weekends");
+        check("editing without preferences keeps them", "Teaching".equals(nour.getPreferences())
+                && "Weekends".equals(nour.getAvailability()));
+        nour.setPreferences(null);
+        check("preferences can be removed", "".equals(nour.getPreferences()) && nour.toString().trim().endsWith("-"));
+        nour.setPreferences("Events, Outreach");
+
         Beneficiary mona = bm.addBeneficiary("Mona", "", "+201009998877", "Food");
         Beneficiary karim = bm.addBeneficiary("Karim", "k@mail.com", "+201201234567", "School");
         bm.recordAssessment(mona, "Food Support", 4, "Better meals", LocalDate.now());
@@ -303,6 +321,14 @@ public class Phase2Test {
         check("assessment IDs are not reused", bm.recordAssessment(bm.getAllBeneficiaries().get(0), "X", 3, "",
                 LocalDate.now()).getId() == 4);
         check("first-admin setup is off after loading a Phase 2 file", !um.isFirstAdminSetupAllowed());
+        Volunteer nourBack = null;
+        for (Volunteer v : vm.getAllVolunteers()) if ("Nour".equals(v.getName())) nourBack = v;
+        check("volunteer preferences are restored after a restart",
+                nourBack != null && "Events, Outreach".equals(nourBack.getPreferences()));
+        boolean otherEmpty = true;
+        for (Volunteer v : vm.getAllVolunteers()) if (!"Nour".equals(v.getName())) otherEmpty &= v.getPreferences().isEmpty();
+        check("volunteers without preferences stay empty after a restart", otherEmpty);
+        check("preferences are written to the file", text(dbFile).contains("\"preferences\": \"Events, Outreach\""));
     }
 
     private static void legacyTests(JsonDatabase db, Path phase1File) throws Exception {
@@ -326,6 +352,9 @@ public class Phase2Test {
         check("old events get a state (ACTIVE if someone attended, else SCHEDULED)", statesOk);
         check("Phase 1 file was marked as upgraded", db.wasUpgraded() == !em.getAllEvents().isEmpty());
         check("Phase 1 donors and donations are all there", !dm.getAllDonors().isEmpty() && db.getLoadWarnings().isEmpty());
+        boolean prefsEmpty = !vm.getAllVolunteers().isEmpty();
+        for (Volunteer v : vm.getAllVolunteers()) prefsEmpty &= "".equals(v.getPreferences());
+        check("Phase 1 volunteers (no preferences field) load with empty preferences", prefsEmpty);
     }
 
     private static void damagedFileTests(JsonDatabase db, Path folder) throws Exception {

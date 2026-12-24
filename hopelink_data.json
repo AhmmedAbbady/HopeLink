@@ -1,7 +1,7 @@
 {
   "app": "HopeLink",
   "formatVersion": 2,
-  "savedAt": "2026-12-22 16:07:48",
+  "savedAt": "2026-12-24 12:43:09",
   "nextIds": {
     "donor": 4,
     "donation": 5,
@@ -129,7 +129,8 @@
       "email": "sara.m@mail.com",
       "phone": "+201112223344",
       "skills": "First aid, Logistics",
-      "availability": "Weekends"
+      "availability": "Weekends",
+      "preferences": ""
     },
     {
       "id": 2,
@@ -137,7 +138,8 @@
       "email": "youssef.adel@mail.com",
       "phone": "+201556667788",
       "skills": "Teaching, Arabic/English",
-      "availability": "Mon-Wed evenings"
+      "availability": "Mon-Wed evenings",
+      "preferences": ""
     },
     {
       "id": 3,
@@ -145,7 +147,8 @@
       "email": "volunteer@gmail.com",
       "phone": "01027275577",
       "skills": "Organization, Communication",
-      "availability": "Weekends"
+      "availability": "Weekends",
+      "preferences": "Fundraising, Food Distribution"
     }
   ],
   "tasks": [

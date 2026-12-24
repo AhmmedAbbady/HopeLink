@@ -57,7 +57,7 @@ public class VolunteerController extends AbstractMenuController {
 
     private void addVolunteer() {
         String[] f = view.promptNewVolunteer();
-        Volunteer v = manager.addVolunteer(f[0], f[1], f[2], f[3], f[4]);
+        Volunteer v = manager.addVolunteer(f[0], f[1], f[2], f[3], f[4], f[5]);
         logger.log("VOLUNTEER", "Volunteer created: #" + v.getId() + " " + v.getName());
         view.showSuccess("Volunteer #" + v.getId() + " (" + v.getName() + ") added.");
     }
@@ -77,7 +77,7 @@ public class VolunteerController extends AbstractMenuController {
         Volunteer v = selectVolunteer("Volunteer ID to edit: ");
         if (v == null) return;
         String[] f = view.promptEditVolunteer(v);
-        manager.updateVolunteer(v, f[0], f[1], f[2], f[3], f[4]);
+        manager.updateVolunteer(v, f[0], f[1], f[2], f[3], f[4], f[5]);
         logger.log("VOLUNTEER", "Volunteer updated: #" + v.getId() + " " + v.getName());
         view.showSuccess("Volunteer #" + v.getId() + " updated.");
     }
@@ -118,7 +118,7 @@ public class VolunteerController extends AbstractMenuController {
             view.showError("No tasks exist. Create a task first (option 5).");
             return;
         }
-        Volunteer v = selectVolunteer("Volunteer ID to assign (option 14 finds them by skill): ");
+        Volunteer v = selectVolunteer("Volunteer ID to assign (option 14 finds them by skill or preference): ");
         if (v == null) return;
         view.displayTasks(manager.getAllTasks());
         VolunteerTask t = manager.findTask(view.promptId("Task ID: "));
@@ -218,7 +218,7 @@ public class VolunteerController extends AbstractMenuController {
         }
     }
 
-    /** Helps staff choose volunteers by their qualifications (skills) and preferences (availability). */
+    /** Helps staff choose volunteers by qualifications (skills), availability and preferences. Assignment stays manual. */
     private void findVolunteers() {
         String keyword = view.promptKeyword();
         List<Volunteer> found = manager.findBySkillOrAvailability(keyword);

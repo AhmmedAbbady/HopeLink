@@ -272,6 +272,7 @@ public final class JsonDatabase {
             m.put("phone", v.getPhone());
             m.put("skills", v.getSkills());
             m.put("availability", v.getAvailability());
+            m.put("preferences", v.getPreferences());
             volunteers.add(m);
         }
         root.put("volunteers", volunteers);
@@ -508,8 +509,9 @@ public final class JsonDatabase {
 
         // ----- volunteers, tasks, assignments -----
         for (Map<String, Object> m : list(root, "volunteers")) {
+            // "preferences" is missing in older files; s() then returns "" (no preferences)
             volunteerManager.restoreVolunteer(new Volunteer(i(m, "id"), s(m, "name"), s(m, "email"),
-                    s(m, "phone"), s(m, "skills"), s(m, "availability")));
+                    s(m, "phone"), s(m, "skills"), s(m, "availability"), s(m, "preferences")));
         }
         for (Map<String, Object> m : list(root, "tasks")) {
             Event ev = null;
