@@ -15,6 +15,12 @@ public interface EventState {
 
     void complete(Event event);
 
+    // The rules on their own, so a menu can refuse before the user types anything.
+    // Each throws the same exception as the action it belongs to, or does nothing if it is allowed.
+    void checkRegistrationOpen(Event event);
+    void checkAttendanceOpen(Event event);
+    void checkRemindersAllowed(Event event);
+
     /** Saved in the JSON file and shown on screen: SCHEDULED, ACTIVE or COMPLETED. */
     String name();
 }

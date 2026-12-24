@@ -51,8 +51,10 @@ public class BeneficiaryController extends AbstractMenuController {
     private void addBeneficiary() {
         String[] f = view.promptNewBeneficiary();
         Beneficiary b = manager.addBeneficiary(f[0], f[1], f[2], f[3]);
-        logger.log("BENEFICIARY", "Beneficiary created: #" + b.getId() + " " + b.getName());
-        view.showSuccess("Beneficiary #" + b.getId() + " (" + b.getName() + ") added.");
+        whenSaved(() -> {
+            logger.log("BENEFICIARY", "Beneficiary created: #" + b.getId() + " " + b.getName());
+            view.showSuccess("Beneficiary #" + b.getId() + " (" + b.getName() + ") added.");
+        });
     }
 
     private Beneficiary selectBeneficiary(String prompt) {
@@ -71,8 +73,10 @@ public class BeneficiaryController extends AbstractMenuController {
         if (b == null) return;
         String[] f = view.promptEditBeneficiary(b);
         manager.updateBeneficiary(b, f[0], f[1], f[2], f[3]);
-        logger.log("BENEFICIARY", "Beneficiary updated: #" + b.getId() + " " + b.getName());
-        view.showSuccess("Beneficiary #" + b.getId() + " updated.");
+        whenSaved(() -> {
+            logger.log("BENEFICIARY", "Beneficiary updated: #" + b.getId() + " " + b.getName());
+            view.showSuccess("Beneficiary #" + b.getId() + " updated.");
+        });
     }
 
     private void deleteBeneficiary() {
@@ -92,8 +96,10 @@ public class BeneficiaryController extends AbstractMenuController {
         }
         if (view.confirm("Delete beneficiary " + b.getName() + "?")) {
             manager.deleteBeneficiary(b.getId());
-            logger.log("BENEFICIARY", "Beneficiary deleted: #" + b.getId() + " " + b.getName());
-            view.showSuccess("Beneficiary deleted.");
+            whenSaved(() -> {
+                logger.log("BENEFICIARY", "Beneficiary deleted: #" + b.getId() + " " + b.getName());
+                view.showSuccess("Beneficiary deleted.");
+            });
         } else {
             view.showInfo("Delete cancelled.");
         }
@@ -106,9 +112,11 @@ public class BeneficiaryController extends AbstractMenuController {
         int quantity = view.promptQuantity();
         LocalDate date = view.promptDate();
         ResourceDistribution d = manager.recordDistribution(b, resource, quantity, date);
-        logger.log("BENEFICIARY", "Distribution #" + d.getId() + ": " + quantity + " x " + resource
-                + " to " + b.getName());
-        view.showSuccess("Distribution #" + d.getId() + " recorded.");
+        whenSaved(() -> {
+            logger.log("BENEFICIARY", "Distribution #" + d.getId() + ": " + quantity + " x " + resource
+                    + " to " + b.getName());
+            view.showSuccess("Distribution #" + d.getId() + " recorded.");
+        });
     }
 
     // ---------------- Program impact assessment ----------------
@@ -121,9 +129,11 @@ public class BeneficiaryController extends AbstractMenuController {
         LocalDate date = view.promptAssessmentDate();
         try {
             ImpactAssessment a = manager.recordAssessment(b, program, score, comment, date);
-            logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + ": " + a.getProgramName()
-                    + " scored " + score + "/5 for " + b.getName());
-            view.showSuccess("Assessment #" + a.getId() + " recorded.");
+            whenSaved(() -> {
+                logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + ": " + a.getProgramName()
+                        + " scored " + score + "/5 for " + b.getName());
+                view.showSuccess("Assessment #" + a.getId() + " recorded.");
+            });
             return true;
         } catch (IllegalArgumentException e) {
             view.showError(e.getMessage());
@@ -155,8 +165,10 @@ public class BeneficiaryController extends AbstractMenuController {
             return false;
         }
         manager.deleteAssessment(a.getId());
-        logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + " deleted");
-        view.showSuccess("Assessment deleted.");
+        whenSaved(() -> {
+            logger.log("BENEFICIARY", "Impact assessment #" + a.getId() + " deleted");
+            view.showSuccess("Assessment deleted.");
+        });
         return true;
     }
 
@@ -173,8 +185,10 @@ public class BeneficiaryController extends AbstractMenuController {
         }
         if (view.confirm("Delete distribution #" + d.getId() + "?")) {
             manager.deleteDistribution(d.getId());
-            logger.log("BENEFICIARY", "Distribution #" + d.getId() + " deleted");
-            view.showSuccess("Distribution deleted.");
+            whenSaved(() -> {
+                logger.log("BENEFICIARY", "Distribution #" + d.getId() + " deleted");
+                view.showSuccess("Distribution deleted.");
+            });
         }
     }
 

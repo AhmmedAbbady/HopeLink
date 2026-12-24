@@ -60,9 +60,9 @@ import java.util.Map;
 public final class JsonDatabase {
 
     /**
-     * LOADED = the data file was read. NO_FILE = first run.
-     * RECOVERED = the data file was damaged, and the last good backup (.bak) was loaded instead.
-     * CORRUPT = the data file was damaged and there is no usable backup.
+     * LOADED = the data file was read. NO_FILE = first run: there is no data file and no backup.
+     * RECOVERED = the data file was damaged or missing, and the last good backup (.bak) was loaded instead.
+     * CORRUPT = the data file was damaged or missing, and there is no usable backup.
      */
     public enum LoadResult { LOADED, NO_FILE, RECOVERED, CORRUPT }
 
@@ -85,6 +85,7 @@ public final class JsonDatabase {
     private int saveCount = 0;
     private final List<String> loadWarnings = new ArrayList<>();
     private int loadedFormatVersion = 0; // 0 = nothing loaded
+    private boolean recovered = false; // true when the last load() had to use the .bak file
     private boolean upgraded = false; // true when an older file was loaded and new fields were filled in
 
     private JsonDatabase() {
@@ -116,8 +117,10 @@ public final class JsonDatabase {
     /**
      * True only if the last load() read a valid Phase 1 file (formatVersion 1, so it never had accounts).
      * A Phase 2 file always has at least one admin, so a Phase 2 file without accounts is not trusted.
+     * A Phase 1 file read from the .bak is not trusted either: HopeLink writes a .bak only after an admin
+     * exists, so the damaged main file had accounts and nobody may create a new admin.
      */
-    public synchronized boolean loadedLegacyFile() { return loadedFormatVersion == 1; }
+    public synchronized boolean loadedLegacyFile() { return loadedFormatVersion == 1 && !recovered; }
 
     public synchronized String getLastError() { return lastError; }
 
@@ -148,6 +151,7 @@ public final class JsonDatabase {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
+            replaceLegacyBackup();
             lastSaved = LocalDateTime.now().format(STAMP);
             lastError = "";
             saveCount++;
@@ -157,6 +161,47 @@ public final class JsonDatabase {
             logger.log("DATABASE", "Save FAILED - " + lastError);
             return false;
         }
+    }
+
+    /**
+     * The first save after a Phase 1 upgrade leaves the old file, which has no accounts, as the .bak.
+     * This replaces it with the upgraded file, so a later recovery still finds the admin account.
+     * The main file is already saved here, so a problem is only logged.
+     */
+    private void replaceLegacyBackup() {
+        if (loadedFormatVersion != 1 || !userManager.hasAccounts()) return;
+        try {
+            Files.copy(file, backupFile(), StandardCopyOption.REPLACE_EXISTING);
+            loadedFormatVersion = FORMAT_VERSION;
+        } catch (IOException e) {
+            logger.log("DATABASE", "Phase 1 backup not replaced yet - " + e.getMessage());
+        }
+    }
+
+    /**
+     * All data as JSON text, in memory only and without the save time. Taken before an action, so rollback()
+     * can undo it. Two equal snapshots mean that nothing changed.
+     */
+    public synchronized String snapshot() {
+        requireAttached();
+        Map<String, Object> root = buildRoot();
+        root.remove("savedAt");
+        return Json.stringify(root);
+    }
+
+    /**
+     * Puts all data back as it was in the snapshot, because the change could not be saved. The managers and
+     * their observers stay the same (no observer is called), and so do the account objects, because the
+     * Session points to one of them.
+     */
+    public synchronized void rollback(String snapshot) {
+        List<UserAccount> accounts = new ArrayList<>(userManager.listAccounts());
+        int version = loadedFormatVersion;   // restoreAll() sets this for a loaded file; nothing was loaded here
+        clearManagers();
+        restoreAll(asMap(Json.parse(snapshot)));
+        userManager.reuseAccounts(accounts);
+        loadedFormatVersion = version;
+        logger.log("DATABASE", "Unsaved change undone");
     }
 
     private Map<String, Object> buildRoot() {
@@ -357,16 +402,19 @@ public final class JsonDatabase {
     // =================================================================== LOAD
     /**
      * Replaces the managers' contents with the JSON file's data.
-     * Does not fire observers. A broken file is renamed to *.corrupt-<time> (never deleted); then the last good
+     * Does not fire observers. A missing file is a first run only if there is no backup either. A broken file is renamed to *.corrupt-<time> (never deleted); then the last good
      * backup (.bak) is tried (RECOVERED). If that also fails, CORRUPT is returned and nothing is loaded.
      */
     public synchronized LoadResult load() {
         requireAttached();
         loadWarnings.clear();
         upgraded = false;
+        recovered = false;
         loadedFormatVersion = 0;
         if (!Files.exists(file)) {
-            return LoadResult.NO_FILE;
+            if (!Files.exists(backupFile())) return LoadResult.NO_FILE;
+            logger.log("DATABASE", "Data file is missing, but a backup exists");
+            return loadBackup("The data file " + file.getFileName() + " was not found.");
         }
         try {
             readFile(file);
@@ -392,12 +440,13 @@ public final class JsonDatabase {
         }
     }
 
-    /** After a failed load: tries the last good copy (.bak). The .bak itself is never changed here. */
+    /** After a failed load or a missing file: tries the last good copy (.bak). The .bak itself is never changed here. */
     private LoadResult loadBackup(String kept) {
         Path bak = backupFile();
         if (Files.exists(bak)) {
             try {
                 readFile(bak);
+                recovered = true;
                 upgraded = true;   // the caller should save, so the main file exists again
                 loadWarnings.add(0, kept + " The last good backup (" + bak.getFileName() + ") was loaded instead.");
                 logger.log("DATABASE", "Recovered from backup " + bak.getFileName() + " (" + countSummary() + ")");

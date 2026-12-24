@@ -58,8 +58,10 @@ public class VolunteerController extends AbstractMenuController {
     private void addVolunteer() {
         String[] f = view.promptNewVolunteer();
         Volunteer v = manager.addVolunteer(f[0], f[1], f[2], f[3], f[4], f[5]);
-        logger.log("VOLUNTEER", "Volunteer created: #" + v.getId() + " " + v.getName());
-        view.showSuccess("Volunteer #" + v.getId() + " (" + v.getName() + ") added.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Volunteer created: #" + v.getId() + " " + v.getName());
+            view.showSuccess("Volunteer #" + v.getId() + " (" + v.getName() + ") added.");
+        });
     }
 
     private Volunteer selectVolunteer(String prompt) {
@@ -78,8 +80,10 @@ public class VolunteerController extends AbstractMenuController {
         if (v == null) return;
         String[] f = view.promptEditVolunteer(v);
         manager.updateVolunteer(v, f[0], f[1], f[2], f[3], f[4], f[5]);
-        logger.log("VOLUNTEER", "Volunteer updated: #" + v.getId() + " " + v.getName());
-        view.showSuccess("Volunteer #" + v.getId() + " updated.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Volunteer updated: #" + v.getId() + " " + v.getName());
+            view.showSuccess("Volunteer #" + v.getId() + " updated.");
+        });
     }
 
     private void deleteVolunteer() {
@@ -90,8 +94,10 @@ public class VolunteerController extends AbstractMenuController {
             return;
         }
         int removed = manager.deleteVolunteer(v.getId());
-        logger.log("VOLUNTEER", "Volunteer deleted: #" + v.getId() + " (" + removed + " assignment(s) removed)");
-        view.showSuccess("Volunteer deleted; " + removed + " assignment(s) removed.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Volunteer deleted: #" + v.getId() + " (" + removed + " assignment(s) removed)");
+            view.showSuccess("Volunteer deleted; " + removed + " assignment(s) removed.");
+        });
     }
 
     private void createTask() {
@@ -108,9 +114,11 @@ public class VolunteerController extends AbstractMenuController {
             }
         }
         VolunteerTask t = manager.createTask(f[0], f[1], event);
-        logger.log("VOLUNTEER", "Task created: #" + t.getId() + " " + t.getTitle()
-                + (event == null ? "" : " for event #" + event.getId()));
-        view.showSuccess("Task #" + t.getId() + " created.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Task created: #" + t.getId() + " " + t.getTitle()
+                    + (t.getEvent() == null ? "" : " for event #" + t.getEvent().getId()));
+            view.showSuccess("Task #" + t.getId() + " created.");
+        });
     }
 
     private void assignVolunteer() {
@@ -133,9 +141,11 @@ public class VolunteerController extends AbstractMenuController {
         double hours = view.promptHours();
         LocalDate date = view.promptDate();
         VolunteerAssignment a = manager.assign(v, t, hours, date);
-        logger.log("VOLUNTEER", "Assignment #" + a.getId() + ": " + v.getName() + " -> task #" + t.getId()
-                + " (" + hours + " h)");
-        view.showSuccess("Assignment #" + a.getId() + " recorded.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Assignment #" + a.getId() + ": " + v.getName() + " -> task #" + t.getId()
+                    + " (" + hours + " h)");
+            view.showSuccess("Assignment #" + a.getId() + " recorded.");
+        });
     }
 
     private void viewAssignments() {
@@ -162,8 +172,10 @@ public class VolunteerController extends AbstractMenuController {
         if (a == null) return;
         double hours = view.promptHoursOrKeep(a.getHours());
         manager.updateAssignmentHours(a, hours);
-        logger.log("VOLUNTEER", "Assignment #" + a.getId() + " hours set to " + hours);
-        view.showSuccess("Hours updated.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Assignment #" + a.getId() + " hours set to " + hours);
+            view.showSuccess("Hours updated.");
+        });
     }
 
     private VolunteerTask selectTask(String prompt) {
@@ -195,8 +207,10 @@ public class VolunteerController extends AbstractMenuController {
             }
         }
         manager.updateTask(t, f[0], f[1], event);
-        logger.log("VOLUNTEER", "Task updated: #" + t.getId() + " " + t.getTitle());
-        view.showSuccess("Task #" + t.getId() + " updated.");
+        whenSaved(() -> {
+            logger.log("VOLUNTEER", "Task updated: #" + t.getId() + " " + t.getTitle());
+            view.showSuccess("Task #" + t.getId() + " updated.");
+        });
         return true;
     }
 
@@ -209,8 +223,10 @@ public class VolunteerController extends AbstractMenuController {
         }
         try {
             manager.deleteTask(t.getId());
-            logger.log("VOLUNTEER", "Task deleted: #" + t.getId());
-            view.showSuccess("Task deleted.");
+            whenSaved(() -> {
+                logger.log("VOLUNTEER", "Task deleted: #" + t.getId());
+                view.showSuccess("Task deleted.");
+            });
             return true;
         } catch (IllegalStateException | IllegalArgumentException e) {
             view.showError(e.getMessage());
@@ -243,8 +259,10 @@ public class VolunteerController extends AbstractMenuController {
         if (a == null) return;
         if (view.confirm("Remove assignment #" + a.getId() + "?")) {
             manager.removeAssignment(a.getId());
-            logger.log("VOLUNTEER", "Assignment #" + a.getId() + " removed");
-            view.showSuccess("Assignment removed.");
+            whenSaved(() -> {
+                logger.log("VOLUNTEER", "Assignment #" + a.getId() + " removed");
+                view.showSuccess("Assignment removed.");
+            });
         }
     }
 

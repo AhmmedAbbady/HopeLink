@@ -186,6 +186,18 @@ public class UserManager implements UserAdminService {
         nextUserId = Math.max(nextUserId, account.getId() + 1);
     }
 
+    /** After a rollback: copies the restored values into the old account objects and keeps using those. */
+    public void reuseAccounts(List<UserAccount> old) {
+        for (UserAccount account : old) {
+            UserAccount restored = findById(account.getId());
+            if (restored == null) continue;     // it was created by the change that is being undone
+            account.setPasswordHash(restored.getPasswordHash());
+            account.setRole(restored.getRole());
+            account.setActive(restored.isActive());
+            accounts.set(accounts.indexOf(restored), account);
+        }
+    }
+
     public Map<String, Integer> getNextIds() {
         Map<String, Integer> ids = new LinkedHashMap<>();
         ids.put("user", nextUserId);

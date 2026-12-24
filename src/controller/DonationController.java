@@ -41,14 +41,14 @@ public class DonationController extends AbstractMenuController {
     @Override
     protected int showMenu() { return view.showMenu(); }
 
-    /** Donor actions return true so afterAction() saves. Donation actions return false: the facade already saved. */
+    /** Every change goes through DonationFacade, which already saved it, so nothing here asks afterAction() to save. */
     @Override
     protected boolean handleChoice(int choice) {
         switch (choice) {
-            case 1: addDonor(); return true;
+            case 1: addDonor(); return false;
             case 2: listDonors(); return false;
-            case 3: editDonor(); return true;
-            case 4: deleteDonor(); return true;
+            case 3: editDonor(); return false;
+            case 4: deleteDonor(); return false;
             case 5: recordDonation(); return false;
             case 6: listDonations(); return false;
             case 7: editDonation(); return false;
@@ -67,9 +67,13 @@ public class DonationController extends AbstractMenuController {
     // ---------------- Donor CRUD ----------------
     private void addDonor() {
         String[] f = view.promptNewDonor();
-        Donor donor = manager.addDonor(f[0], f[1], f[2], f[3]);
-        logger.log("DONATION", "Donor created: #" + donor.getId() + " " + donor.getName());
-        view.showSuccess("Donor #" + donor.getId() + " (" + donor.getName() + ") added.");
+        try {
+            Donor donor = facade.addDonor(f[0], f[1], f[2], f[3]);
+            logger.log("DONATION", "Donor created: #" + donor.getId() + " " + donor.getName());
+            view.showSuccess("Donor #" + donor.getId() + " (" + donor.getName() + ") added.");
+        } catch (IllegalStateException e) {
+            view.showError(e.getMessage());
+        }
     }
 
     private void listDonors() {
@@ -92,27 +96,33 @@ public class DonationController extends AbstractMenuController {
         Donor donor = selectDonor("Donor ID to edit: ");
         if (donor == null) return;
         String[] f = view.promptEditDonor(donor);
-        manager.updateDonor(donor, f[0], f[1], f[2], f[3]);
-        facade.refreshReceiptsOfDonor(donor.getId()); // the thank-you message contains the name
-        logger.log("DONATION", "Donor updated: #" + donor.getId() + " " + donor.getName());
-        view.showSuccess("Donor #" + donor.getId() + " updated.");
+        if (f[0].equals(donor.getName()) && f[1].equals(donor.getEmail()) && f[2].equals(donor.getPhone())
+                && f[3].equals(donor.getAddress())) {
+            view.showInfo("Nothing was changed.");
+            return;
+        }
+        try {
+            facade.updateDonor(donor.getId(), f[0], f[1], f[2], f[3]);
+            logger.log("DONATION", "Donor updated: #" + donor.getId() + " " + donor.getName());
+            view.showSuccess("Donor #" + donor.getId() + " updated.");
+        } catch (IllegalStateException e) {
+            view.showError(e.getMessage());
+        }
     }
 
     private void deleteDonor() {
         Donor donor = selectDonor("Donor ID to delete: ");
         if (donor == null) return;
-        int count = manager.getDonationsByDonor(donor.getId()).size();
-        if (count > 0) {
-            view.showError(donor.getName() + " has " + count
-                    + " donation record(s). Delete those donations first to keep financial records consistent.");
+        if (!view.confirm("Delete donor #" + donor.getId() + " " + donor.getName() + "?")) {
+            view.showInfo("Delete cancelled.");
             return;
         }
-        if (view.confirm("Delete donor #" + donor.getId() + " " + donor.getName() + "?")) {
-            manager.deleteDonor(donor.getId());
-                logger.log("DONATION", "Donor deleted: #" + donor.getId() + " " + donor.getName());
+        try {
+            facade.deleteDonor(donor.getId());
+            logger.log("DONATION", "Donor deleted: #" + donor.getId() + " " + donor.getName());
             view.showSuccess("Donor deleted.");
-        } else {
-            view.showInfo("Delete cancelled.");
+        } catch (IllegalStateException e) {
+            view.showError(e.getMessage());
         }
     }
 
@@ -215,6 +225,10 @@ public class DonationController extends AbstractMenuController {
         view.showEditDonationHeader(donation);
         double amount = view.promptAmountOrKeep(donation.getAmount());
         LocalDate date = view.promptDateOrKeep(donation.getDate());
+        if (amount == donation.getAmount() && date.equals(donation.getDate())) {
+            view.showInfo("Nothing was changed.");   // no command, so the last undo is kept too
+            return;
+        }
         if (!runCommand(new UpdateDonationCommand(facade, donation.getId(), amount, date))) return;
         logger.log("DONATION", "Donation updated: #" + donation.getId());
         view.showSuccess("Donation #" + donation.getId() + " updated.");

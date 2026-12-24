@@ -53,6 +53,13 @@ public class DonationManager implements Subject, Iterable<Donation> {
         return donor != null && donors.remove(donor);
     }
 
+    /** Puts a donor back in the original place (the list is in ID order). */
+    public void reinstateDonor(Donor donor) {
+        int position = 0;
+        while (position < donors.size() && donors.get(position).getId() < donor.getId()) position++;
+        donors.add(position, donor);
+    }
+
     // ---------- Donation CRUD ----------
     public int reserveDonationId() { return nextDonationId++; }
 
@@ -92,6 +99,7 @@ public class DonationManager implements Subject, Iterable<Donation> {
     }
 
     public void updateDonation(Donation donation, double amount, LocalDate date) {
+        Donation.requireValid(amount, date); // check both first, so nothing is half changed
         donation.setAmount(amount);
         donation.setDate(date);
         notifyObservers("DONATION_UPDATED", String.format("Donation #%d now $%,.2f on %s",

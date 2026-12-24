@@ -1,9 +1,6 @@
 package controller;
 
-import model.ActiveState;
-import model.CompletedState;
 import model.Event;
-import model.ScheduledState;
 import model.Registration;
 import model.managers.EventManager;
 import model.managers.VolunteerManager;
@@ -17,7 +14,8 @@ import java.time.LocalDate;
 
 /**
  * CONTROLLER - Events menu. EventManager is an OBSERVER Subject, so every create / update /
- * delete / registration / attendance change triggers LoggerObserver and EmailNotifierObserver output.
+ * delete / registration / attendance change triggers LoggerObserver and EmailNotifierObserver output,
+ * after the change has been saved.
  */
 public class EventController extends AbstractMenuController {
     private final EventManager manager;
@@ -42,6 +40,8 @@ public class EventController extends AbstractMenuController {
 
     @Override
     protected boolean handleChoice(int choice) {
+        manager.holdNotifications();                           // observers are told only after a successful save
+        whenSaved(() -> manager.releaseNotifications(true));
         switch (choice) {
             case 1: createEvent(); return true;
             case 2: view.displayEvents(manager.getAllEvents());
@@ -61,6 +61,12 @@ public class EventController extends AbstractMenuController {
         }
     }
 
+    @Override
+    protected void afterAction(boolean changed) {
+        super.afterAction(changed);
+        manager.releaseNotifications(false);                   // still waiting = not saved, so drop them
+    }
+
     private void createEvent() {
         view.showCreateHeader();
         String name = view.promptName();
@@ -68,8 +74,10 @@ public class EventController extends AbstractMenuController {
         String location = view.promptLocation();
         String type = view.promptType();
         Event e = manager.createEvent(name, date, location, type); // observers fire here
-        logger.log("EVENT", "Event created via controller: #" + e.getId());
-        view.showSuccess("Event #" + e.getId() + " created.");
+        whenSaved(() -> {
+            logger.log("EVENT", "Event created via controller: #" + e.getId());
+            view.showSuccess("Event #" + e.getId() + " created.");
+        });
     }
 
     private Event selectEvent(String prompt) {
@@ -92,8 +100,10 @@ public class EventController extends AbstractMenuController {
         String location = view.promptLocationOrKeep(e.getLocation());
         String type = view.askChangeType(e.getType()) ? view.promptType() : e.getType();
         manager.updateEvent(e, name, date, location, type); // observers fire here
-        logger.log("EVENT", "Event updated via controller: #" + e.getId());
-        view.showSuccess("Event #" + e.getId() + " updated.");
+        whenSaved(() -> {
+            logger.log("EVENT", "Event updated via controller: #" + e.getId());
+            view.showSuccess("Event #" + e.getId() + " updated.");
+        });
     }
 
     private void deleteEvent() {
@@ -105,17 +115,16 @@ public class EventController extends AbstractMenuController {
         }
         manager.deleteEvent(e.getId()); // observers fire here
         int unlinked = volunteerManager.unlinkEvent(e.getId());
-        logger.log("EVENT", "Event deleted: #" + e.getId() + " (" + unlinked + " task(s) unlinked)");
-        view.showSuccess("Event deleted." + (unlinked > 0 ? " " + unlinked + " volunteer task(s) converted to general tasks." : ""));
+        whenSaved(() -> {
+            logger.log("EVENT", "Event deleted: #" + e.getId() + " (" + unlinked + " task(s) unlinked)");
+            view.showSuccess("Event deleted." + (unlinked > 0 ? " " + unlinked + " volunteer task(s) converted to general tasks." : ""));
+        });
     }
 
     private void registerAttendee() {
         Event e = selectEvent("Event ID to register for: ");
         if (e == null) return;
-        if (!ScheduledState.NAME.equals(e.getStateName())) {   // ask early so the user does not type for nothing
-            view.showError("Registration is open only while the event is SCHEDULED (it is " + e.getStateName() + ").");
-            return;
-        }
+        if (!allowed(e::checkRegistrationOpen)) return;   // ask the state early, so the user does not type for nothing
         String[] f = view.promptAttendee();
         if (manager.isAlreadyRegistered(e, f[1])) {
             view.showError("Someone with contact '" + f[1] + "' is already registered for this event.");
@@ -123,10 +132,12 @@ public class EventController extends AbstractMenuController {
         }
         try {
             Registration r = manager.registerAttendee(e, f[0], f[1]); // State check, then observers fire
-            logger.log("EVENT", "Registration #" + r.getId() + " for event #" + e.getId()
-                    + " ticket " + r.getTicketCode());
-            view.showSuccess("Registration #" + r.getId() + " created.");
-            view.displayTicket(r);
+            whenSaved(() -> {
+                logger.log("EVENT", "Registration #" + r.getId() + " for event #" + e.getId()
+                        + " ticket " + r.getTicketCode());
+                view.showSuccess("Registration #" + r.getId() + " created.");
+                view.displayTicket(r);
+            });
         } catch (IllegalStateException ex) {
             view.showError(ex.getMessage());
         }
@@ -146,11 +157,7 @@ public class EventController extends AbstractMenuController {
             view.showError("No one is registered for this event yet.");
             return;
         }
-        if (!ActiveState.NAME.equals(e.getStateName())) {
-            view.showError("Attendance can be marked only while the event is ACTIVE (it is " + e.getStateName() + ")."
-                    + (ScheduledState.NAME.equals(e.getStateName()) ? " Use option 9 to start it." : ""));
-            return;
-        }
+        if (!allowed(e::checkAttendanceOpen)) return;
         view.displayRegistrations(e);
         Registration r = e.findRegistration(view.promptId("Registration ID: "));
         if (r == null) {
@@ -160,21 +167,36 @@ public class EventController extends AbstractMenuController {
         boolean attended = view.promptAttended();
         try {
             manager.markAttendance(r, attended); // State check, then observers fire
-            logger.log("EVENT", "Attendance updated for registration #" + r.getId());
-            view.showSuccess(r.getAttendeeName() + " marked " + (attended ? "present" : "absent") + ".");
+            whenSaved(() -> {
+                logger.log("EVENT", "Attendance updated for registration #" + r.getId());
+                view.showSuccess(r.getAttendeeName() + " marked " + (attended ? "present" : "absent") + ".");
+            });
         } catch (IllegalStateException | IllegalArgumentException ex) {
             view.showError(ex.getMessage());
         }
     }
 
     // ---------------- STATE pattern: lifecycle ----------------
+    /** Asks the event's current state. If the state refuses, shows its reason and returns false. */
+    private boolean allowed(Runnable stateCheck) {
+        try {
+            stateCheck.run();
+            return true;
+        } catch (IllegalStateException ex) {
+            view.showError(ex.getMessage());
+            return false;
+        }
+    }
+
     private boolean startEvent() {
         Event e = selectEvent("Event ID to start: ");
         if (e == null) return false;
         try {
             manager.startEvent(e.getId());
-            logger.log("STATE", "Event #" + e.getId() + " SCHEDULED -> ACTIVE");
-            view.showSuccess("Event #" + e.getId() + " is now ACTIVE. Registration is closed; check-in is open.");
+            whenSaved(() -> {
+                logger.log("STATE", "Event #" + e.getId() + " SCHEDULED -> ACTIVE");
+                view.showSuccess("Event #" + e.getId() + " is now ACTIVE. Registration is closed; check-in is open.");
+            });
             return true;
         } catch (IllegalStateException ex) {
             logger.log("STATE", "Start refused for event #" + e.getId() + ": " + ex.getMessage());
@@ -192,8 +214,10 @@ public class EventController extends AbstractMenuController {
         }
         try {
             manager.completeEvent(e.getId());
-            logger.log("STATE", "Event #" + e.getId() + " ACTIVE -> COMPLETED");
-            view.showSuccess("Event #" + e.getId() + " is now COMPLETED.");
+            whenSaved(() -> {
+                logger.log("STATE", "Event #" + e.getId() + " ACTIVE -> COMPLETED");
+                view.showSuccess("Event #" + e.getId() + " is now COMPLETED.");
+            });
             return true;
         } catch (IllegalStateException ex) {
             logger.log("STATE", "Complete refused for event #" + e.getId() + ": " + ex.getMessage());
@@ -207,8 +231,10 @@ public class EventController extends AbstractMenuController {
         String code = view.promptTicketCode();
         try {
             Registration r = manager.markAttendanceByTicket(code); // State check inside
-            logger.log("EVENT", "Ticket " + r.getTicketCode() + " checked in for event #" + r.getEvent().getId());
-            view.showSuccess("Checked in: " + r.getAttendeeName() + " for '" + r.getEvent().getName() + "'.");
+            whenSaved(() -> {
+                logger.log("EVENT", "Ticket " + r.getTicketCode() + " checked in for event #" + r.getEvent().getId());
+                view.showSuccess("Checked in: " + r.getAttendeeName() + " for '" + r.getEvent().getName() + "'.");
+            });
             return true;
         } catch (IllegalArgumentException | IllegalStateException ex) {
             view.showError(ex.getMessage());
@@ -220,10 +246,7 @@ public class EventController extends AbstractMenuController {
     private void sendReminders() {
         Event e = selectEvent("Event ID to send reminders for: ");
         if (e == null) return;
-        if (CompletedState.NAME.equals(e.getStateName())) {
-            view.showError("Event #" + e.getId() + " is already completed; reminders are not needed.");
-            return;
-        }
+        if (!allowed(e::checkRemindersAllowed)) return;
         if (manager.getRegistrations(e.getId()).isEmpty()) {
             view.showError("No one is registered for this event yet.");
             return;

@@ -114,8 +114,8 @@ public class VolunteerView {
     }
 
     public void displayEvents(List<Event> list) {
-        ConsoleIO.printList("Events", String.format("%-4s %-26s %-10s  %-20s %-18s %s",
-                "ID", "Name", "Date", "Location", "Type", "Stats"), list);
+        ConsoleIO.printList("Events", String.format("%-4s %-26s %-10s  %-20s %-18s %-9s %s",
+                "ID", "Name", "Date", "Location", "Type", "State", "Stats"), list);
     }
 
     public void displayAssignments(List<VolunteerAssignment> list) {

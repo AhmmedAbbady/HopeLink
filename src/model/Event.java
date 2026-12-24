@@ -12,12 +12,17 @@ import java.util.List;
  * because they are in the same package (model).
  */
 public class Event {
+    // The state objects hold no data of their own, so all events share one object of each.
+    static final EventState SCHEDULED = new ScheduledState();
+    static final EventState ACTIVE = new ActiveState();
+    static final EventState COMPLETED = new CompletedState();
+
     private final int id;
     private String name;
     private LocalDate date;
     private String location;
     private String type;
-    private EventState state = new ScheduledState();
+    private EventState state = SCHEDULED;
     private final List<Registration> registrations = new ArrayList<>();
 
     public Event(int id, String name, LocalDate date, String location, String type) {
@@ -51,6 +56,9 @@ public class Event {
     public void start() { state.start(this); }
 
     public void complete() { state.complete(this); }
+    public void checkRegistrationOpen() { state.checkRegistrationOpen(this); }
+    public void checkAttendanceOpen() { state.checkAttendanceOpen(this); }
+    public void checkRemindersAllowed() { state.checkRemindersAllowed(this); }
 
     // ---------- called only by the state classes ----------
     void changeState(EventState newState) { this.state = newState; }
@@ -69,9 +77,9 @@ public class Event {
 
     /** Rebuilds the saved state by its name. Unknown names fall back to SCHEDULED. */
     public void restoreState(String stateName) {
-        if (ActiveState.NAME.equals(stateName)) state = new ActiveState();
-        else if (CompletedState.NAME.equals(stateName)) state = new CompletedState();
-        else state = new ScheduledState();
+        if (ActiveState.NAME.equals(stateName)) state = ACTIVE;
+        else if (CompletedState.NAME.equals(stateName)) state = COMPLETED;
+        else state = SCHEDULED;
     }
 
     public Registration findRegistration(int registrationId) {

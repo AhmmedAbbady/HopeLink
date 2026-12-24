@@ -10,10 +10,21 @@ public class CompletedState implements EventState {
     }
 
     @Override
-    public void register(Event event, Registration registration) { throw closed(event); }
+    public void register(Event event, Registration registration) { checkRegistrationOpen(event); }
 
     @Override
-    public void markAttendance(Event event, int registrationId, boolean attended) { throw closed(event); }
+    public void markAttendance(Event event, int registrationId, boolean attended) { checkAttendanceOpen(event); }
+
+    @Override
+    public void checkRegistrationOpen(Event event) { throw closed(event); }
+
+    @Override
+    public void checkAttendanceOpen(Event event) { throw closed(event); }
+
+    @Override
+    public void checkRemindersAllowed(Event event) {
+        throw new IllegalStateException("Event #" + event.getId() + " is already completed; reminders are not needed.");
+    }
 
     @Override
     public void start(Event event) { throw closed(event); }

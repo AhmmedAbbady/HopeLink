@@ -6,14 +6,26 @@ public class ActiveState implements EventState {
 
     @Override
     public void register(Event event, Registration registration) {
+        checkRegistrationOpen(event);
+    }
+
+    @Override
+    public void markAttendance(Event event, int registrationId, boolean attended) {
+        checkAttendanceOpen(event);
+        event.markAttendanceInternal(registrationId, attended);
+    }
+
+    @Override
+    public void checkRegistrationOpen(Event event) {
         throw new IllegalStateException("Registration for event #" + event.getId()
                 + " is closed because the event has already started.");
     }
 
     @Override
-    public void markAttendance(Event event, int registrationId, boolean attended) {
-        event.markAttendanceInternal(registrationId, attended);
-    }
+    public void checkAttendanceOpen(Event event) { }
+
+    @Override
+    public void checkRemindersAllowed(Event event) { }
 
     @Override
     public void start(Event event) {
@@ -22,7 +34,7 @@ public class ActiveState implements EventState {
 
     @Override
     public void complete(Event event) {
-        event.changeState(new CompletedState());
+        event.changeState(Event.COMPLETED);
     }
 
     @Override

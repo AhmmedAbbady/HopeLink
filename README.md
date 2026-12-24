@@ -41,8 +41,10 @@ ADMIN can use every menu, including **8. Admin control panel**. STAFF can use ev
 |---|---|
 | `hopelink_data.json` with accounts (the included demo file) | Loads it and asks you to **log in** |
 | A Phase 1 data file (format version 1, no accounts) | Keeps every record, gives events a state and registrations ticket codes, then asks you to **create the first admin** |
-| No data file | Creates sample data and asks you to **create the first admin**; the data is saved after that |
-| A damaged data file | Loads the last good backup (`.bak`) with its accounts, or, if there is none, starts as a new installation (see section 6) |
+| No data file and no `.bak` | Creates sample data and asks you to **create the first admin**; the data is saved after that |
+| The data file is missing or damaged, and the `.bak` is good | Loads the `.bak` with its accounts and asks you to **log in** (see section 6) |
+| The data file is missing or damaged, and the `.bak` is damaged or has no accounts | Refuses to create an admin and ends; no file is overwritten |
+| A damaged data file and no `.bak` at all | Keeps the damaged file and starts as a new installation |
 
 First-admin rules: username 3-20 letters, digits, `_` or `.`; password at least 6 characters.
 
@@ -52,13 +54,16 @@ To try a fresh start without touching the demo file, give HopeLink another file 
 ### Automated tests
 
 ```
-javac -encoding UTF-8 -d out -cp out test\DonationCommandTest.java test\Phase2Test.java test\GuiTest.java
+javac -encoding UTF-8 -d out -cp out test\DonationCommandTest.java test\Phase2Test.java test\GuiTest.java test\RegressionTest.java
 java -cp out DonationCommandTest
 java -cp out Phase2Test test\phase1_sample_data.json
+java -cp out RegressionTest test\phase1_sample_data.json
 ```
 
 `test\phase1_sample_data.json` is a Phase 1 data file (format version 1, no accounts, no preferences) used to
 test loading old data. The tests work on temporary copies; neither data file is changed.
+`RegressionTest` checks recovery, failed saves, unnecessary saves, donation validation, the donor facade and the state
+rules; it also starts the real program several times with its own temporary files.
 
 **Window test** (opens the HopeLink window and types into it by itself; do not touch it while it runs).
 Run both lines one after the other; `guitest.json` must not exist before the first line:
@@ -81,15 +86,15 @@ window, and there was no input error. Delete `guitest.json*` and `gui_run*.txt` 
 |---|---|---|
 | **Command** | `Command`, `CommandInvoker`, `RecordDonationCommand`, `UpdateDonationCommand`, `DeleteDonationCommand`; client `DonationController`; receiver `DonationFacade` | Every donation change is a command object, so the last one can be undone (Donations > 10). |
 | **Adapter** | `LineInput` (target), `ScannerInputAdapter` (adapter), `java.util.Scanner` (adaptee), client `ConsoleIO` | `ConsoleIO` needs `readLine()`, but `Scanner` has `hasNextLine()`/`nextLine()`. `Main` calls `ConsoleIO.setInput(new ScannerInputAdapter(...))`. |
-| **Facade** | `DonationFacade` over `DonationManager`, `DonationFactory`, the receipt decorators, `JsonDatabase` | One call records, updates, deletes or restores a donation: factory, manager (observers), receipt refresh and save. If saving fails, memory is put back. |
-| **Template Method** | `AbstractMenuController` (`final run()`), 8 menu controllers | `run()` fixes the loop: `showMenu()` -> stop on 0 -> `handleChoice()` -> `afterAction(changed)` hook saves. |
+| **Facade** | `DonationFacade` over `DonationManager`, `DonationFactory`, the receipt decorators, `JsonDatabase` | One call adds, edits or deletes a donor, or records, updates, deletes or restores a donation: factory, manager (observers), receipt refresh and save. If saving fails, memory is put back. Lists are still read from `DonationManager`, which the Iterator needs. |
+| **Template Method** | `AbstractMenuController` (`final run()`), 8 menu controllers | `run()` fixes the loop: `showMenu()` -> stop on 0 -> `handleChoice()` -> `afterAction(changed)`. That hook saves only if the data really changed. If saving fails it undoes the action; success messages given to `whenSaved()` are shown only after a good save. |
 | **Iterator** | `DonationManager implements Iterable<Donation>`, `DonationIterator`, client `DonationView.displayDonations(Iterator)` | The view reads donations only with `hasNext()`/`next()`, on a snapshot. `iteratorForDonor(id)` for giving history. |
-| **State** | `EventState`, `ScheduledState`, `ActiveState`, `CompletedState`; context `Event` | SCHEDULED: register, start. ACTIVE: attendance/check-in, complete. COMPLETED: nothing changes. Other actions are refused by the state. |
+| **State** | `EventState`, `ScheduledState`, `ActiveState`, `CompletedState`; context `Event` | SCHEDULED: register, start. ACTIVE: attendance/check-in, complete. COMPLETED: registrations, attendance and state are final, and no reminders are sent (the event itself can still be edited or deleted). Each state holds its own rules (`checkRegistrationOpen()` and so on), and the menu asks the state. The state objects have no data, so all events share one of each. |
 | **Proxy** | `UserAdminService` (subject), `AdminProxy` (proxy), `UserManager` (real subject), `Session` | `AdminController` only knows `UserAdminService`. The proxy calls `requireAdmin()` before every account operation. |
 | Strategy | `CommunicationStrategy`, 3 strategies, `CommunicationContext` | Channel chosen at runtime; event reminders use their own context. |
-| Observer | `Subject`, `Observer`, `DonationManager`, `EventManager`, `LoggerObserver`, `EmailNotifierObserver` | Donation and event changes (now also start/complete/restore) notify the log and the coordinator. |
+| Observer | `Subject`, `Observer`, `DonationManager`, `EventManager`, `LoggerObserver`, `EmailNotifierObserver` | Donation and event changes (now also start/complete/restore) notify the log and the coordinator, after the change has been saved. |
 | Decorator | `Receipt`, `BasicReceipt`, `ReceiptDecorator` + 3 decorators | Optional receipt sections. |
-| Factory | `DonationFactory`, `NotificationFactory` | Creates donation and notification types. |
+| Factory (Simple Factory) | `DonationFactory`, `NotificationFactory` | One static method creates the donation or notification type that is asked for. This is the Simple Factory of the course, not Factory Method (no creator subclasses). |
 | Singleton | `SystemLogger`, `JsonDatabase` | One log, one database. |
 | MVC | `model`, `view`, `controller` | Views only read/print, controllers decide, models hold data. |
 
@@ -124,7 +129,8 @@ inside the same package.
 Rules: a task with assignments cannot be deleted. A beneficiary's email can be removed with `-`. A donor with donations, or a beneficiary with distributions or assessments, cannot be deleted.
 The last active admin cannot be deleted, disabled or made STAFF. You cannot delete or disable your own account.
 Three wrong logins end the program. First-admin setup runs only for a new installation or a Phase 1 file. It never
-runs for a Phase 2 file without accounts or after a damaged file.
+runs for a Phase 2 file without accounts, or when a `.bak` exists and the data file is missing or damaged.
+A donation needs a positive amount and a date; the `Donation` class itself refuses anything else.
 
 ## 4. Demo for the discussion (included demo data, log in as admin / 123456)
 
@@ -155,32 +161,38 @@ volunteer list (`-` when empty), saved in the data file, and searched by **Volun
 (qualifications) and availability. Staff then assign the chosen volunteer manually with **Volunteers > 7**;
 there is no automatic matching. Older data files without preferences load with empty preferences.
 
-## 5. Differences from the final UML
+## 5. Notes on the UML
+The class diagram is `docs\HopeLink_ClassDiagram_Phase2_Updated.drawio` (also as PDF). The page "Exact signatures" lists every drawn member
+with its full Java signature. Not drawn, to keep the diagram readable:
+- The helper classes `Json` (reads and writes JSON text) and `GuiMain` (the window).
+- The links from controllers, facade, proxy and database to `SystemLogger`.
+- `Event.restoreState()`, `Event.restoreRegistration()` and the `restore...()` methods of the managers: they exist for
+  loading the file only.
+- Small helpers such as `EventManager.findByTicket()`, `UserManager.setFirstAdminSetupAllowed()`,
+  `UserManager.countActiveAdmins()`, `ConsoleIO.readPassword()`, `isReadingPassword()` and `disableTerminalMasking()`
+  (the last three let the window hide passwords).
 
-- `AbstractMenuController` also has two empty hooks, `onOpen()` and `onClose()`. They are used for the "opened menu"
-  log line, for clearing the undo history when leaving Donations, and for the proxy check when opening the admin panel.
-- The state classes are in package `model` (see above) so the `~` methods really are package-private.
-- `Event.restoreState()` and `Event.restoreRegistration()` exist for loading the file only.
-- `EventManager.findByTicket()`, `startEvent()`/`completeEvent()` notify observers (`EVENT_STARTED`, `EVENT_COMPLETED`).
-- `UserManager` also has `setFirstAdminSetupAllowed()` and `countActiveAdmins()`. `UserAccount` and `Role` are in `model`.
-- `JsonDatabase.load()` can also return `RECOVERED` (see section 6), and `save()` keeps a `.bak` copy.
-- `VolunteerManager` has `updateTask()`, `deleteTask()` and `findBySkillOrAvailability()` (not drawn; helpers).
-  The search also matches preferences.
-- `Volunteer` has the attribute `preferences : String` with `getPreferences()`/`setPreferences()` (not drawn), and
-  `VolunteerManager.addVolunteer()`/`updateVolunteer()` have an extra version that takes preferences.
-- `ConsoleIO` has `readPassword()`, `isReadingPassword()` and `disableTerminalMasking()` so the window can hide passwords.
+The state classes are in package `model` (see above), so the `~` methods really are package-private.
 
-## 6. Damaged data file (SRS FR-DB-06)
+## 6. Saving, backup and recovery (SRS FR-DB-06)
+**Saving.** Each change is saved at once. Cancelled or refused actions, viewing, and edits that keep every value write
+nothing, so they do not replace the backup. Logging in and out writes nothing either; only a new first admin, a Phase 1
+upgrade or a recovery is saved at login.
 
-Every save first copies the current file to `hopelink_data.json.bak`, so the `.bak` is always the last good
-version before the latest save. When `hopelink_data.json` cannot be read:
+**If saving fails**, the whole action is undone in memory and an error is shown. No `[OK]` message, ticket, observer
+alert or log line appears for it. The first admin account is the one exception: it stays in memory and is saved again later.
 
-1. It is renamed to `hopelink_data.json.corrupt-<date-time>` (never deleted).
-2. If the `.bak` can be read, it is loaded instead, **with its user accounts**. Nobody can create a new admin.
-   The data of the very last save may be missing.
-3. If there is no usable `.bak`, HopeLink starts as a **new installation with sample data**, as the SRS says,
-   and asks for a new admin. None of the old records or accounts is loaded, so the new admin cannot see or
-   change them (the same as deleting the file). Rename the `.corrupt-...` file back to get them.
+**Backup.** Every save first copies the current file to `hopelink_data.json.bak`, so the `.bak` is the version before the
+latest save. The first save after a Phase 1 upgrade also replaces the `.bak`, so that it contains the new admin account.
+
+**Recovery.** When `hopelink_data.json` is missing or cannot be read:
+1. A damaged file is renamed to `hopelink_data.json.corrupt-<date-time>` (never deleted).
+2. If the `.bak` can be read, it is loaded instead, **with its user accounts**, and you must log in. Nobody can create a
+   new admin. The change made by the very last save may be missing.
+3. If the `.bak` is damaged or has no accounts, HopeLink refuses to create an admin and ends. Nothing is overwritten.
+   Put back a good copy of the data file and start again.
+4. Only if there is no `.bak` at all does HopeLink start as a **new installation with sample data** and ask for a new
+   admin. None of the old records or accounts is loaded. Rename a `.corrupt-...` file back to get it.
 
 A readable Phase 2 file that has no accounts never allows a new admin.
 
@@ -192,6 +204,7 @@ A readable Phase 2 file that has no accounts never allows a new admin.
 - Resource distributions and impact assessments can be added, viewed and deleted but not edited (they are records;
   delete and add again to correct one).
 - Attendance can be marked only after the event is started (State rule); input scripts that skip this step are refused.
+- If the data file **and** its `.bak` are both deleted, HopeLink cannot know it was used before and starts as new.
 - One user at a time; the JSON file is not encrypted (only passwords are hashed).
 
 ## 8. Final test results (December 24, 2026)
@@ -201,10 +214,11 @@ A readable Phase 2 file that has no accounts never allows a new admin.
 | Compile, Java 8 rules (`--release 8 -Xlint:all`) | no code warnings |
 | `DonationCommandTest` (Command, Facade, receipts, saving) | 33 passed, 0 failed |
 | `Phase2Test test\phase1_sample_data.json` (Iterator, State, tickets, Adapter, Proxy, accounts, certificates, impact, tasks, search, volunteer preferences, saving, Phase 1 file, damaged files) | 106 passed, 0 failed |
+| `RegressionTest test\phase1_sample_data.json` (admin security, missing or damaged files, validation, donor facade, failed saves, unnecessary saves, State rules) | 150 passed, 0 failed |
 | `GuiTest` run 1: full demo in the window | passed: 6 of 6 password prompts hidden, no password in the window, no input errors |
 | `GuiTest` run 2: every menu option as STAFF (including preferences), every admin option as ADMIN | passed: same checks; STAFF refused at the admin panel |
 | Console full demo, then restart | exit 0; states, tickets, accounts and assessments still there |
 | Volunteer preferences, then restart | added, edited, searched; still there after a restart |
-| Included demo `hopelink_data.json` (copy) | loads; `admin` and `staff_test` log in; after saving, every record is unchanged except an empty `preferences` field on each volunteer |
+| Included demo `hopelink_data.json` (copy) | loads; `admin` and `staff_test` log in; logging in and viewing leaves the file and its backup unchanged |
 | Fresh clone (compile and every command above) | all pass |
-| Damaged file with a good `.bak` / without one | recovered with accounts / new installation with sample data |
+| Data file missing or damaged: good `.bak` / unusable `.bak` / no `.bak` | recovered with accounts / refused / new installation with sample data |

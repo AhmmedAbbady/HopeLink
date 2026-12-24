@@ -6,18 +6,30 @@ public class ScheduledState implements EventState {
 
     @Override
     public void register(Event event, Registration registration) {
+        checkRegistrationOpen(event);
         event.addRegistrationInternal(registration);
     }
 
     @Override
     public void markAttendance(Event event, int registrationId, boolean attended) {
+        checkAttendanceOpen(event);
+    }
+
+    @Override
+    public void checkRegistrationOpen(Event event) { }
+
+    @Override
+    public void checkAttendanceOpen(Event event) {
         throw new IllegalStateException("Event #" + event.getId() + " has not started yet. "
                 + "Start the event first, then mark attendance.");
     }
 
     @Override
+    public void checkRemindersAllowed(Event event) { }
+
+    @Override
     public void start(Event event) {
-        event.changeState(new ActiveState());
+        event.changeState(Event.ACTIVE);
     }
 
     @Override

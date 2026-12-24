@@ -35,12 +35,53 @@ public class DonationFacade {
         this.database = database;
     }
 
+    // ---------------- donors ----------------
+    public Donor addDonor(String name, String email, String phone, String address) {
+        Donor[] added = new Donor[1];
+        applyAndSave(
+                () -> added[0] = manager.addDonor(name, email, phone, address),
+                () -> manager.deleteDonor(added[0].getId()));
+        return added[0];
+    }
+
+    /** Changes a donor and refreshes the receipts, because the thank-you message contains the name. */
+    public Donor updateDonor(int id, String name, String email, String phone, String address) {
+        Donor donor = findDonor(id);
+        String oldName = donor.getName();
+        String oldEmail = donor.getEmail();
+        String oldPhone = donor.getPhone();
+        String oldAddress = donor.getAddress();
+        applyAndSave(
+                () -> { manager.updateDonor(donor, name, email, phone, address); refreshReceiptsOfDonor(id); },
+                () -> { manager.updateDonor(donor, oldName, oldEmail, oldPhone, oldAddress); refreshReceiptsOfDonor(id); });
+        return donor;
+    }
+
+    /** Deletes a donor. Refused while the donor has donations, so financial records stay consistent. */
+    public Donor deleteDonor(int id) {
+        Donor donor = findDonor(id);
+        int count = manager.getDonationsByDonor(id).size();
+        if (count > 0) {
+            throw new IllegalStateException(donor.getName() + " has " + count
+                    + " donation record(s). Delete those donations first to keep financial records consistent.");
+        }
+        applyAndSave(
+                () -> manager.deleteDonor(id),
+                () -> manager.reinstateDonor(donor));
+        return donor;
+    }
+
+    private Donor findDonor(int id) {
+        Donor donor = manager.findDonor(id);
+        if (donor == null) throw new IllegalArgumentException("Donor #" + id + " not found.");
+        return donor;
+    }
+
     // ---------------- donations ----------------
     public Donation recordDonation(String type, int donorId, double amount, LocalDate date,
                                    String detail1, String detail2) {
-        Donor donor = manager.findDonor(donorId);
-        if (donor == null) throw new IllegalArgumentException("Donor #" + donorId + " not found.");
-        requireValid(amount, date);
+        Donor donor = findDonor(donorId);
+        Donation.requireValid(amount, date);
         Donation donation = DonationFactory.createDonation(type, manager.reserveDonationId(),
                 donor, amount, date, detail1, detail2);
         logger.log("FACTORY", "DonationFactory created " + donation.getClass().getSimpleName()
@@ -54,7 +95,7 @@ public class DonationFacade {
     /** Changes amount and date, and refreshes the receipt so its tax amount stays correct. */
     public Donation updateDonation(int id, double amount, LocalDate date) {
         Donation donation = findDonation(id);
-        requireValid(amount, date);
+        Donation.requireValid(amount, date);
         double oldAmount = donation.getAmount();
         LocalDate oldDate = donation.getDate();
         applyAndSave(
@@ -117,17 +158,12 @@ public class DonationFacade {
     /** The stored receipt, or null if none was generated. */
     public Receipt getReceipt(int donationId) { return manager.getReceipt(donationId); }
 
-    /** Call after a donor is renamed: the thank-you message contains the donor's name. */
+    /** Rebuilds a donor's receipts with the current name. updateDonor() already does this. */
     public void refreshReceiptsOfDonor(int donorId) {
         for (Donation donation : manager.getDonationsByDonor(donorId)) refreshReceipt(donation);
     }
 
     // ---------------- helpers ----------------
-    private void requireValid(double amount, LocalDate date) {
-        if (!(amount > 0)) throw new IllegalArgumentException("Amount must be positive.");
-        if (date == null) throw new IllegalArgumentException("Date is required.");
-    }
-
     /** Runs a change and saves it. If anything fails, runs the rollback and throws. */
     private void applyAndSave(Runnable change, Runnable rollback) {
         manager.holdNotifications();

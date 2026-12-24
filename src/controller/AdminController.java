@@ -74,8 +74,10 @@ public class AdminController extends AbstractMenuController {
         }
         Role role = view.promptRole();
         UserAccount account = service.createAccount(username, password, role);
-        logger.log("ADMIN", "Account created: #" + account.getId() + " " + account.getUsername() + " (" + role + ")");
-        view.showSuccess("Account #" + account.getId() + " (" + account.getUsername() + ", " + role + ") created.");
+        whenSaved(() -> {
+            logger.log("ADMIN", "Account created: #" + account.getId() + " " + account.getUsername() + " (" + role + ")");
+            view.showSuccess("Account #" + account.getId() + " (" + account.getUsername() + ", " + role + ") created.");
+        });
         return true;
     }
 
@@ -104,8 +106,10 @@ public class AdminController extends AbstractMenuController {
             return false;
         }
         service.updateAccount(a.getId(), role, active);
-        logger.log("ADMIN", "Account #" + a.getId() + " set to " + role + ", " + (active ? "active" : "disabled"));
-        view.showSuccess("Account #" + a.getId() + " updated: " + role + ", " + (active ? "active" : "disabled") + ".");
+        whenSaved(() -> {
+            logger.log("ADMIN", "Account #" + a.getId() + " set to " + role + ", " + (active ? "active" : "disabled"));
+            view.showSuccess("Account #" + a.getId() + " updated: " + role + ", " + (active ? "active" : "disabled") + ".");
+        });
         return true;
     }
 
@@ -118,8 +122,10 @@ public class AdminController extends AbstractMenuController {
             return false;
         }
         service.resetPassword(a.getId(), password);
-        logger.log("ADMIN", "Password reset for account #" + a.getId() + " " + a.getUsername());
-        view.showSuccess("Password changed for " + a.getUsername() + ".");
+        whenSaved(() -> {
+            logger.log("ADMIN", "Password reset for account #" + a.getId() + " " + a.getUsername());
+            view.showSuccess("Password changed for " + a.getUsername() + ".");
+        });
         return true;
     }
 
@@ -135,8 +141,10 @@ public class AdminController extends AbstractMenuController {
             return false;
         }
         service.deleteAccount(a.getId());
-        logger.log("ADMIN", "Account deleted: #" + a.getId() + " " + a.getUsername());
-        view.showSuccess("Account deleted.");
+        whenSaved(() -> {
+            logger.log("ADMIN", "Account deleted: #" + a.getId() + " " + a.getUsername());
+            view.showSuccess("Account deleted.");
+        });
         return true;
     }
 }

@@ -22,6 +22,7 @@ public class EventManager implements Subject {
     private final List<Observer> observers = new ArrayList<>();
     private int nextEventId = 1;
     private int nextRegistrationId = 1;
+    private List<String[]> heldNotifications; // null = notify at once
 
     public Event createEvent(String name, LocalDate date, String location, String type) {
         Event event = new Event(nextEventId++, name, date, location, type);
@@ -168,8 +169,23 @@ public class EventManager implements Subject {
 
     @Override
     public void notifyObservers(String eventType, String message) {
+        if (heldNotifications != null) {
+            heldNotifications.add(new String[]{eventType, message});
+            return;
+        }
         for (Observer o : new ArrayList<>(observers)) {
             o.update(eventType, message);
         }
+    }
+
+    /** Keeps notifications waiting until releaseNotifications() (used by EventController until the save has worked). */
+    public void holdNotifications() { heldNotifications = new ArrayList<>(); }
+
+    /** @param send true sends the waiting notifications, false throws them away */
+    public void releaseNotifications(boolean send) {
+        List<String[]> waiting = heldNotifications;
+        heldNotifications = null;
+        if (!send || waiting == null) return;
+        for (String[] n : waiting) notifyObservers(n[0], n[1]);
     }
 }

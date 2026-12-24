@@ -27,7 +27,6 @@ public final class DonationFactory {
                                           String detail1, String detail2) {
         if (type == null) throw new IllegalArgumentException("Donation type is required");
         if (donor == null) throw new IllegalArgumentException("Donor is required");
-        if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
 
         switch (type.trim().toUpperCase().replace("-", "").replace("_", "")) {
             case ONLINE:

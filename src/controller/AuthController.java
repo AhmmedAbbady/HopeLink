@@ -31,7 +31,7 @@ public class AuthController {
         if (!users.hasAccounts()) {
             if (!users.isFirstAdminSetupAllowed()) {
                 logger.log("AUTH", "Login impossible: no accounts and first-admin setup not allowed");
-                view.showError("This data file has no user accounts, and an administrator cannot be created for it.");
+                view.showError("No user accounts could be loaded, and a new administrator cannot be created for this data.");
                 return false;
             }
             return setupFirstAdmin();

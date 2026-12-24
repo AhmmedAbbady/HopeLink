@@ -41,6 +41,7 @@ import view.MainMenuView;
 import view.ReceiptView;
 import view.VolunteerView;
 
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.Scanner;
 
@@ -75,7 +76,7 @@ public class Main {
         if (result == JsonDatabase.LoadResult.LOADED || result == JsonDatabase.LoadResult.RECOVERED) {
             dataStatus = result == JsonDatabase.LoadResult.LOADED
                     ? "Data loaded from " + database.getFile()
-                    : "[!] The data file could not be read, so the last good backup was loaded.";
+                    : "[!] The data file is damaged or missing, so the last good backup was loaded.";
             if (result == JsonDatabase.LoadResult.LOADED && database.wasUpgraded()) {
                 dataStatus += "\n[i] Phase 1 data found: events got a state and registrations got ticket codes.";
             }
@@ -84,14 +85,20 @@ public class Main {
             }
             // A Phase 2 file always has an admin, so only a Phase 1 file may get a first admin.
             firstAdminAllowed = database.loadedLegacyFile();
+        } else if (Files.exists(database.backupFile())) {
+            // CORRUPT with a damaged backup: this is not a first run, so nobody may create an admin.
+            dataStatus = "[!] " + database.getLoadWarnings().get(0)
+                    + "\n[!] This is not a new installation, so a new administrator cannot be created."
+                    + "\n[i] Put back a good copy of " + database.getFile().getFileName() + " and start again.";
+            firstAdminAllowed = false;
         } else {
-            // NO_FILE, or CORRUPT with no usable backup: start as a new installation with sample data
+            // NO_FILE, or CORRUPT with no backup at all: start as a new installation with sample data
             // (SRS FR-DB-06). None of the old records or accounts is loaded, so the new admin
             // gets no access to them; the damaged file stays untouched as a .corrupt backup.
             seedSampleData(donationManager, volunteerManager, eventManager, beneficiaryManager);
             logger.log("SYSTEM", "Sample data loaded");
             if (result == JsonDatabase.LoadResult.CORRUPT) {
-                dataStatus = "[!] The data file could not be read and there is no usable backup.\n[!] "
+                dataStatus = "[!] The data file could not be read and there is no backup.\n[!] "
                         + database.getLoadWarnings().get(0)
                         + "\n[i] HopeLink started as a NEW installation with sample data. Your old records and"
                         + " accounts were NOT loaded.\n[i] To get them back, close HopeLink and rename the"
@@ -136,11 +143,16 @@ public class Main {
         mainMenu.showWelcome(dataStatus);
         logger.log("SYSTEM", "HopeLink started");
 
+        // Every later change is saved by its own menu; only these start-up changes still need a save.
+        boolean saveNeeded = !userManager.hasAccounts() || database.wasUpgraded();
+        boolean loggedInOnce = false;
         boolean exit = false;
         while (!exit) {
             if (!authController.login()) break;      // no account possible, or 3 wrong logins
-            if (!database.save()) {                  // saves a new admin and any Phase 1 upgrade at once
-                mainMenu.showSaveError(database.getLastError());
+            loggedInOnce = true;
+            if (saveNeeded) {                        // a new admin, a Phase 1 upgrade or a recovered backup
+                saveNeeded = !database.save();
+                if (saveNeeded) mainMenu.showSaveError(database.getLastError());
             }
             boolean logout = false;
             while (!logout && !exit) {
@@ -161,7 +173,7 @@ public class Main {
             commandInvoker.clearHistory();
             authController.logout();
         }
-        if (userManager.hasAccounts() && !database.save()) {
+        if (saveNeeded && loggedInOnce && !database.save()) {   // one more try; never without a login
             mainMenu.showSaveError(database.getLastError());
         }
         logger.log("SYSTEM", "HopeLink shut down");
